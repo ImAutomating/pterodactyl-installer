@@ -5,10 +5,6 @@ Vagrant.configure("2") do |config|
   # "public" network so that we can access the panel interface
   config.vm.network "public_network"
 
-  # Provision a symbolic link to the shared script
-  config.vm.provision "shell",
-    inline: "ln -sf /vagrant/lib/lib.sh /tmp/lib.sh"
-
   # Define Ubuntu VMs
   config.vm.define "ubuntu_resolute" do |ubuntu_resolute|
     ubuntu_resolute.vm.box = "bento/ubuntu-26.04"

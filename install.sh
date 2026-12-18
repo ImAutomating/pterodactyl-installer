@@ -6,6 +6,7 @@ set -e -o pipefail
 #                                                                                    #
 # Project 'pterodactyl-installer'                                                    #
 #                                                                                    #
+# Copyright (C) 2026 Automating (V2 modifications)                                   #
 # Copyright (C) 2018 - 2026, Vilhelm Prytz, <vilhelm@prytznet.se>                    #
 #                                                                                    #
 #   This program is free software: you can redistribute it and/or modify             #
@@ -28,96 +29,68 @@ set -e -o pipefail
 #                                                                                    #
 ######################################################################################
 
-export GITHUB_SOURCE="v1.4.0"
-export SCRIPT_RELEASE="v1.4.0"
-export GITHUB_BASE_URL="https://raw.githubusercontent.com/pterodactyl-installer/pterodactyl-installer"
+# Modified by Automating, 2026-12-18. No remote installer modules.
+dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+# shellcheck source=lib/releases.sh
+source "$dir/lib/releases.sh"
+usage() {
+  echo "Automating $SCRIPT_RELEASE  |  https://automating.pw/pterodactyl.sh"
+  echo "$AUTOMATING_CREDIT"
+  echo "$ORIGINAL_CREDIT"
+  echo "Fresh installs use the latest stable Panel 2.x and Wings 1.x releases."
+  echo "Usage: bash pterodactyl.sh [panel|wings|both|check|upgrade|updates|update-panel|update-wings|update-both|uninstall|--test-updates|--version|--help]"
+  echo "Use --test-updates to simulate updates in temporary files without root."
+  echo "Run without arguments for a menu. Check inspects a native V1 install without upgrading."
+}
+[[ $# -le 1 ]] || { usage; exit 2; }
+case "${1:-}" in
+  --help|-h|--version) usage; exit 0 ;;
+  --test-updates)
+    echo "Automating $SCRIPT_RELEASE | Simulating Panel and Wings updates with temporary files."
+    echo "GitHub releases, database operations and services are simulated."
+    cd "$dir"
+    exec env -i PATH=/usr/bin:/bin LC_ALL=C bash tests/check-updates.sh
+    ;;
+  panel|wings|both|check|upgrade|updates|update-panel|update-wings|update-both|uninstall|'') ;;
+  *) usage >&2; exit 2 ;;
+esac
 
-LOG_PATH="/var/log/pterodactyl-installer.log"
-
-# check for curl
-if ! [ -x "$(command -v curl)" ]; then
-  echo "* curl is required in order for this script to work."
-  echo "* install using apt (Debian and derivatives) or yum/dnf (CentOS)"
-  exit 1
-fi
-
-# Always remove lib.sh, before downloading it
-[ -f /tmp/lib.sh ] && rm -rf /tmp/lib.sh
-curl -fsSL -o /tmp/lib.sh "$GITHUB_BASE_URL"/master/lib/lib.sh
 # shellcheck source=lib/lib.sh
-source /tmp/lib.sh
-
-execute() {
-  if [[ -n $2 ]]; then
+source "$dir/lib/lib.sh"
+unset INSTALL_SETTINGS
+action="${1:-}"
+if [[ -z "$action" ]]; then
+  welcome ""
+  options=("Fresh Panel (latest stable 2.x)" "Fresh Wings (latest stable 1.x)" "Fresh Panel and Wings (latest stable)" \
+    "Check V1 upgrade readiness" "Upgrade Panel $V1_REQUIRED to $MIGRATION_PANEL_VERSION" \
+    "Check for updates" "Update Panel" "Update Wings" "Update Panel and Wings" "Uninstall (destructive)" "Quit")
+  actions=(panel wings both check upgrade updates update-panel update-wings update-both uninstall quit)
+  for index in "${!options[@]}"; do output "[$index] ${options[index]}"; done
+  read -rp "* Choose 0-10: " selection
+  [[ "$selection" =~ ^([0-9]|10)$ ]] || { error "Invalid selection"; exit 2; }
+  action=${actions[selection]}
+fi
+[[ "$action" != quit ]] || exit 0
+command -v flock >/dev/null || { error "Install util-linux first"; exit 1; }
+exec 9> /run/automating-pterodactyl.lock
+flock -n 9 || { error "Another installer is running."; exit 1; }
+case "$action" in
+  check|upgrade) bash "$dir/installers/upgrade.sh" "$action" ;;
+  updates|update-panel|update-wings|update-both) bash "$dir/installers/update.sh" "$action" ;;
+  both)
+    # Resolve both before making any changes, even if the Wings install runs later.
+    select_fresh_release panel
+    panel_release="$fresh_version $fresh_digest"
+    output "Selected Panel v$fresh_version"
+    select_fresh_release wings
+    wings_release="$fresh_version $fresh_digest"
+    output "Selected Wings v$fresh_version ($ARCH)"
     INSTALL_SETTINGS=$(mktemp)
     export INSTALL_SETTINGS
     trap 'rm -f "$INSTALL_SETTINGS"' EXIT
-  fi
-  echo -e "\n\n* pterodactyl-installer $(date) \n\n" >>$LOG_PATH
-
-  [[ "$1" == *"canary"* ]] && export GITHUB_SOURCE="master" && export SCRIPT_RELEASE="canary"
-  update_lib_source
-  run_ui "${1//_canary/}" |& tee -a $LOG_PATH
-
-  if [[ -n $2 ]]; then
-    echo -e -n "* Installation of $1 completed. Do you want to proceed to $2 installation? (y/N): "
-    read -r CONFIRM
-    if is_yes "$CONFIRM"; then
-      execute "$2"
-    else
-      error "Installation of $2 aborted."
-      exit 1
-    fi
-  fi
-}
-
-welcome ""
-
-done=false
-while [ "$done" == false ]; do
-  options=(
-    "Install the panel"
-    "Install Wings"
-    "Install both [0] and [1] on the same machine (wings script runs after panel)"
-    $'Uninstall panel or wings\n'
-
-    "Install panel with canary version of the script (the versions that lives in master, may be broken!)"
-    "Install Wings with canary version of the script (the versions that lives in master, may be broken!)"
-    "Install both [4] and [5] on the same machine (wings script runs after panel)"
-    "Uninstall panel or wings with canary version of the script (the versions that lives in master, may be broken!)"
-  )
-
-  actions=(
-    "panel"
-    "wings"
-    "panel;wings"
-    "uninstall"
-
-    "panel_canary"
-    "wings_canary"
-    "panel_canary;wings_canary"
-    "uninstall_canary"
-  )
-
-  output "What would you like to do?"
-
-  for i in "${!options[@]}"; do
-    output "[$i] ${options[$i]}"
-  done
-
-  echo -n "* Input 0-$((${#actions[@]} - 1)): "
-  read -r action
-
-  [ -z "$action" ] && error "Input is required" && continue
-
-  if [[ ! "$action" =~ ^[0-9]$ ]] || (( action >= ${#actions[@]} )); then
-    error "Invalid option"
-    continue
-  fi
-  done=true
-  IFS=";" read -r i1 i2 <<<"${actions[$action]}"
-  execute "$i1" "$i2"
-done
-
-# Remove lib.sh, so next time the script is run the, newest version is downloaded.
-rm -rf /tmp/lib.sh
+    run_ui panel "$panel_release"
+    read -rp "* Panel installed. Proceed with Wings? (y/N) " answer
+    if is_yes "$answer"; then run_ui wings "$wings_release"; fi
+    ;;
+  *) run_ui "$action" ;;
+esac

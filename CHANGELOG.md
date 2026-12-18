@@ -2,6 +2,47 @@
 
 This project follows the [semantic versioning](https://semver.org) convention. Changelog points should be divided into fixed, changed, or added.
 
+## Automating v2.0.0-rc.8 (2026-12-18)
+
+- Prepare the first GitHub pre-release with a standalone installer and SHA-256 checksum.
+- Check shared shell modules together and tighten the menu tests and Panel version guard.
+
+## Automating v2.0.0-rc.7 (2026-12-18)
+
+- Add an update simulation that uses temporary files and simulated services. It runs without root privileges.
+- Credit Automating for the V2 changes and Vilhelm Prytz and contributors for the original installer.
+
+## Automating v2.0.0-rc.6 (2026-12-18)
+
+- Select the latest stable Panel 2.x and Wings 1.x releases for fresh installs. Verify the selected assets before installing dependencies. Keep the V1 migration on its reviewed target.
+- Recognise Wings version output with one or two v prefixes. Keep an unknown version visible as a warning during checks and block updates when the target cannot be identified.
+
+## Automating v2.0.0-rc.5 (2026-12-18)
+
+- Check for stable Panel 2.x and Wings 1.x updates. Show versions and confirm before applying any change.
+- Verify downloads, back up existing installations and attempt to recover Wings if the new binary fails to start.
+- Move uninstall to option 9 and quit to option 10. Keep V1 migration separate from regular updates.
+
+## Automating v2.0.0-rc.4 (2026-12-18)
+
+- Ship a one-time cPanel launcher that downloads the current release-v2 snapshot on each run.
+- Add an explicit, tested publication command and keep the self-contained installer available.
+
+## Automating v2.0.0-rc.3 (2026-12-18)
+
+- Accept `yes` and `y` in any capitalisation to confirm a Panel upgrade. Pressing Enter still cancels.
+
+## Automating v2.0.0-rc.2 (2026-12-18)
+
+- Require only the exact word `YES` to confirm a Panel upgrade.
+
+## Automating v2.0.0-rc.1 (2026-12-18)
+
+- Bundle the installer, licence and templates for automating.pw. Replace remote script loading and public IP checking with local files and resolver output.
+- Pin official Panel 2.0.0 and Wings 1.13.6 release assets and verify their SHA-256 digests. Remove the development frontend build.
+- Add native V1.15.3 preflight, side-by-side upgrade, protected backups, NGINX asset handling, recovery notes and isolated tests.
+- Retain separate Panel, Wings, combined installation and removal menus. Default to Europe/London.
+
 ## v1.4.0 (released on 2026-10-10)
 
 ### Fixed
