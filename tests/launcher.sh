@@ -8,7 +8,7 @@ trap 'rm -rf "$tmp"' EXIT
 export FIXTURES=$tmp
 mkdir -p "$tmp/bin" "$tmp/source/pterodactyl-installer-release-v2"
 repo=$tmp/source/pterodactyl-installer-release-v2
-cp -R install.sh lib installers ui configs docs LICENSE "$repo/"
+cp -R install.sh lib installers ui configs docs tests LICENSE "$repo/"
 cat > "$tmp/bin/curl" <<'STUB'
 #!/usr/bin/env bash
 set -eu
@@ -45,6 +45,11 @@ bash install.sh --version > "$tmp/expected"
 cmp "$tmp/expected" "$tmp/actual"
 cleaned
 echo 'PASS current release and --version'
+bash <(cat "$launcher") --test-updates > "$tmp/simulation"
+grep -Fq 'PASS update combined' "$tmp/simulation"
+grep -Eq '^All [0-9]+ simulated update checks passed\.$' "$tmp/simulation"
+cleaned
+echo 'PASS launcher update simulation'
 sed -i 's/^export SCRIPT_RELEASE=.*/export SCRIPT_RELEASE="test-next-release"/' "$repo/lib/releases.sh"
 pack
 bash "$launcher" --version | grep -F 'Automating test-next-release'

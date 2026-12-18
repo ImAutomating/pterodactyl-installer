@@ -6,7 +6,8 @@ source installers/update.sh
 source lib/releases.sh
 source <(sed -n '/^is_yes() {$/,/^}$/p' lib/lib.sh)
 scenario=$1
-export FIXTURE=$2
+export FIXTURE=${2:?Missing simulation directory}
+[[ -d "$FIXTURE" && ! -L "$FIXTURE" && -z "$(ls -A --ignore=log "$FIXTURE")" ]]
 INSTALLER_DIR=$PWD
 OS=ubuntu
 ARCH=amd64
@@ -46,12 +47,19 @@ case "$url" in
 esac
 STUB
 chmod +x "$FIXTURE/bin/"*
+for tool in php curl wings; do
+  [[ "$(command -v "$tool")" == "$FIXTURE/bin/$tool" ]] || {
+    echo "Cannot run simulated $tool. Check whether the temporary directory allows execution." >&2
+    exit 1
+  }
+done
 record() { echo "$*" >> "$FIXTURE/events"; }
 output() { echo "$*"; }
 success() { echo "$*"; }
 warning() { echo "$*"; }
 nginx() { :; }
 composer() { :; }
+runuser() { return 1; }
 chown() { :; }
 sleep() { :; }
 as_web() {

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Automating
 """Resolve stable releases within the supported major. No shell input or URLs from API responses."""
 import json
 import re

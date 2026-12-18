@@ -6,6 +6,7 @@ set -e
 #                                                                                    #
 # Project 'pterodactyl-installer'                                                    #
 #                                                                                    #
+# Copyright (C) 2026 Automating (V2 modifications)                                   #
 # Copyright (C) 2018 - 2026, Vilhelm Prytz, <vilhelm@prytznet.se>                    #
 #                                                                                    #
 #   This program is free software: you can redistribute it and/or modify             #
@@ -30,7 +31,7 @@ set -e
 
 # ------------------ Variables ----------------- #
 
-# Modified by ImAutomating, 2026-12-18. Scripts and templates travel together.
+# Modified by Automating, 2026-12-18. Scripts and templates travel together.
 INSTALLER_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 # shellcheck source=lib/releases.sh
 source "$INSTALLER_DIR/lib/releases.sh"
@@ -112,7 +113,9 @@ welcome() {
   print_brake 70
   output "Automating | Unofficial Pterodactyl installer $SCRIPT_RELEASE"
   output ""
-  output "Copyright (C) 2018 - 2026, Vilhelm Prytz, <vilhelm@prytznet.se>"
+  output "$AUTOMATING_CREDIT"
+  output "$ORIGINAL_CREDIT"
+  output "GPL v3 or later | No warranty"
   output "https://automating.pw  |  github.com/ImAutomating/pterodactyl-installer"
   output ""
   output "This script is not associated with the official Pterodactyl Project."

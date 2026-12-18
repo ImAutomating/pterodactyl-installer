@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-export SCRIPT_RELEASE="v2.0.0-rc.6"
+# Copyright (C) 2026 Automating
+export SCRIPT_RELEASE="v2.0.0-rc.7"
+AUTOMATING_CREDIT="V2 modifications © 2026 Automating"
+ORIGINAL_CREDIT="Original installer © 2018–2026 Vilhelm Prytz and contributors"
 export PANEL_MAJOR_VERSION=2
 # Keep the reviewed V1 migration independent of new installs and routine updates.
 export MIGRATION_PANEL_VERSION=v2.0.0

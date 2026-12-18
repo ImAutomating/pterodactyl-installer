@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Automating
 # Automating, 2026-12-18. Native installations only.
 set -eo pipefail
 

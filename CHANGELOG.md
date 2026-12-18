@@ -2,6 +2,11 @@
 
 This project follows the [semantic versioning](https://semver.org) convention. Changelog points should be divided into fixed, changed, or added.
 
+## Automating v2.0.0-rc.7 (2026-12-18)
+
+- Add an update simulation that uses temporary files and simulated services. It runs without root privileges.
+- Credit Automating for the V2 changes and Vilhelm Prytz and contributors for the original installer.
+
 ## Automating v2.0.0-rc.6 (2026-12-18)
 
 - Select the latest stable Panel 2.x and Wings 1.x releases for fresh installs. Verify the selected assets before installing dependencies. Keep the V1 migration on its reviewed target.

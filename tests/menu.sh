@@ -22,6 +22,12 @@ STUB
 # Five empty/default fields across database, timezone and admin email.
 panel_input=$'\n\n\n\ncontact@example.org\n\nsample\nTest\nAdmin\nexamplePass123\npanel.example.org\nn\nn\nn\nn\ny'
 bash install.sh <<< 10 > menu.out
+bash install.sh --version > version.out
+for view in menu.out version.out; do
+  grep -Fq 'V2 modifications © 2026 Automating' "$view"
+  grep -Fq 'Original installer © 2018–2026 Vilhelm Prytz and contributors' "$view"
+done
+echo 'PASS installer credits'
 printf '%s\n' 'echo "$1" > chosen' > installers/update.sh
 choices=(updates update-panel update-wings update-both)
 for i in 0 1 2 3; do

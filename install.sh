@@ -6,6 +6,7 @@ set -e -o pipefail
 #                                                                                    #
 # Project 'pterodactyl-installer'                                                    #
 #                                                                                    #
+# Copyright (C) 2026 Automating (V2 modifications)                                   #
 # Copyright (C) 2018 - 2026, Vilhelm Prytz, <vilhelm@prytznet.se>                    #
 #                                                                                    #
 #   This program is free software: you can redistribute it and/or modify             #
@@ -28,19 +29,28 @@ set -e -o pipefail
 #                                                                                    #
 ######################################################################################
 
-# Modified by ImAutomating, 2026-12-18. No remote installer modules.
+# Modified by Automating, 2026-12-18. No remote installer modules.
 dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 # shellcheck source=lib/releases.sh
 source "$dir/lib/releases.sh"
 usage() {
   echo "Automating $SCRIPT_RELEASE  |  https://automating.pw/pterodactyl.sh"
+  echo "$AUTOMATING_CREDIT"
+  echo "$ORIGINAL_CREDIT"
   echo "Fresh installs use the latest stable Panel 2.x and Wings 1.x releases."
-  echo "Usage: bash pterodactyl.sh [panel|wings|both|check|upgrade|updates|update-panel|update-wings|update-both|uninstall|--version|--help]"
+  echo "Usage: bash pterodactyl.sh [panel|wings|both|check|upgrade|updates|update-panel|update-wings|update-both|uninstall|--test-updates|--version|--help]"
+  echo "Use --test-updates to simulate updates in temporary files without root."
   echo "Run without arguments for a menu. Check inspects a native V1 install without upgrading."
 }
 [[ $# -le 1 ]] || { usage; exit 2; }
 case "${1:-}" in
   --help|-h|--version) usage; exit 0 ;;
+  --test-updates)
+    echo "Automating $SCRIPT_RELEASE | Simulating Panel and Wings updates with temporary files."
+    echo "GitHub releases, database operations and services are simulated."
+    cd "$dir"
+    exec env -i PATH=/usr/bin:/bin LC_ALL=C bash tests/check-updates.sh
+    ;;
   panel|wings|both|check|upgrade|updates|update-panel|update-wings|update-both|uninstall|'') ;;
   *) usage >&2; exit 2 ;;
 esac

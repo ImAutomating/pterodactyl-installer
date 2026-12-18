@@ -15,7 +15,7 @@ if bash "$tmp/standalone.sh" invalid >/dev/null 2>&1; then fail "Unknown action"
 if grep -Eq 'pterodactyl-installer[.]se|/tmp/lib[.]sh|2[.]0-develop|raw[.]githubusercontent[.]com' dist/pterodactyl.sh; then fail "Remote modules"; fi
 bash tests/launcher.sh
 bash tests/menu.sh
-bash tests/check-updates.sh
+(cd "$tmp" && bash standalone.sh --test-updates)
 source lib/releases.sh
 (
   curl() { printf 'sample' > "${@: -2:1}"; }

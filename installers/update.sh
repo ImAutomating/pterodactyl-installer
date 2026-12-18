@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Automating
 # On-demand updates only. Keep major migrations separate from routine maintenance.
 set -eo pipefail
 # shellcheck source=installers/upgrade.sh

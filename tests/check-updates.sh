@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -eo pipefail
+command -v python3 >/dev/null || { echo "The simulation requires Python 3." >&2; exit 1; }
+passed=0
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 for scenario in double-v unknown-wings preview-wings check-only up-to-date newer missing cancel v1 beta bad-digest no-hash invalid-api \
@@ -22,6 +24,10 @@ for scenario in double-v unknown-wings preview-wings check-only up-to-date newer
       case "$scenario" in
         unknown-wings|preview-wings) grep -q 'Unable to read a stable Wings version' "$d/log" ;;
         check-only) grep -q 'Panel installed 2.0.9' "$d/log"; grep -q 'Wings installed 1.13.5' "$d/log"; [[ ! -e "$d/events" ]] ;;
+        up-to-date)
+          grep -Fq 'Panel is up to date.' "$d/log"
+          grep -Fq 'Wings is up to date.' "$d/log"
+          [[ ! -e "$d/events" ]] ;;
         bad-digest) grep -q 'verification failed' "$d/log" ;;
         no-hash) grep -q 'SHA-256' "$d/log" ;;
         cancel) grep -q 'Cancelled' "$d/log" ;;
@@ -63,4 +69,6 @@ for scenario in double-v unknown-wings preview-wings check-only up-to-date newer
       ;;
   esac
   echo "PASS update $scenario"
+  passed=$((passed + 1))
 done
+echo "All $passed simulated update checks passed."
