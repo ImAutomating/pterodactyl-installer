@@ -116,8 +116,9 @@ upgrade() {
   warning "Panel downtime and database changes ahead. Check billing, themes and add-ons, test a clone and take an independent snapshot first."
   output "Wings, server files and the application key will be left in place. No automatic database rollback."
   local confirm
-  read -rp "Type UPGRADE $db to continue: " confirm
-  [[ "$confirm" == "UPGRADE $db" ]] || die "Cancelled without upgrading."
+  if ! IFS= read -rp "Type YES to continue: " confirm || [[ "$confirm" != YES ]]; then
+    die "Cancelled without upgrading."
+  fi
 
   backup=$(mktemp -d "$backup_root/automating-v1.XXXXXXXX")
   stage=$(mktemp -d "${live%/*}/.automating-v2.XXXXXXXX")

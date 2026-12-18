@@ -60,4 +60,10 @@ case "$scenario" in
 esac
 cp "$site" "$root/original"
 preflight
-if [[ "$scenario" == cancel ]]; then upgrade <<< 'UPGRADE panel'; else upgrade <<< 'UPGRADE games'; fi
+case "$scenario" in
+  cancel) upgrade <<< 'UPGRADE games' ;;
+  lowercase) upgrade <<< 'yes' ;;
+  blank) upgrade <<< '' ;;
+  padded) upgrade <<< ' YES ' ;;
+  *) upgrade <<< 'YES' ;;
+esac

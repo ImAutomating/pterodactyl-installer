@@ -19,7 +19,7 @@ sudo bash install.sh
 | `wings` | Docker, Wings and a systemd unit. Create the node in the Panel and supply its configuration before starting Wings. |
 | `both` | Panel first, then a separate confirmation for Wings. Reuses the Panel hostname and certificate choices. |
 | `check` | Inspects a native V1 host, services, NGINX layout, PHP and database without changing the Panel or its database. |
-| `upgrade` | Repeats the checks and asks for typed confirmation before staging and migrating the Panel. |
+| `upgrade` | Repeats the checks. Type `YES` in uppercase to proceed. Any other input cancels the upgrade. |
 | `uninstall` | Destructive removal with separate prompts. Removing Wings can delete game servers. Never use this to upgrade. |
 
 For an initial VM trial use Ubuntu 24.04 with systemd. The inherited fresh-install paths recognise Ubuntu 22.04/24.04/26.04, Debian 12/13, Rocky Linux and AlmaLinux 8–10 on x86-64 or ARM64. These combinations have not all been validated. Use a clean VM. Check SSH access, inbound ports, Docker compatibility, DNS and backups before enabling firewall rules. Avoid opening MySQL to the public internet.

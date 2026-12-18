@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Reviewed release assets. Change each tag and its digest together.
-export SCRIPT_RELEASE="v2.0.0-rc.1"
+export SCRIPT_RELEASE="v2.0.0-rc.2"
 export PANEL_MAJOR_VERSION=2
 export PTERODACTYL_PANEL_VERSION=v2.0.0
 export PTERODACTYL_WINGS_VERSION=v1.13.6

@@ -26,13 +26,17 @@ source installers/upgrade.sh
 for site in configs/nginx*.conf; do
   render_site <(sed '/location \^~ \/assets\//,+4d' "$site") | diff -u "$site" -
 done
-for scenario in wrong_version previous invalid_env assets ambiguous cached cancel composer dump nginx migrate switch success; do
+for scenario in wrong_version previous invalid_env assets ambiguous cached cancel lowercase blank padded composer dump nginx migrate switch success; do
   root=$tmp/$scenario
   mkdir "$root"
   result=0
   bash tests/upgrade.sh "$scenario" "$root" > "$root/log" 2>&1 || result=$?
   if [[ "$scenario" != success && "$result" == 0 ]]; then fail "$scenario did not stop"; fi
   case "$scenario" in
+    cancel|lowercase|blank|padded)
+      grep -Fq 'Cancelled without upgrading.' "$root/log" || fail "$scenario confirmation"
+      if compgen -G "$root/automating-v1.*" >/dev/null; then fail "$scenario started staging"; fi
+      ;;
     success)
       if (( result )); then cat "$root/log"; fail "$scenario"; fi
       cmp "$root/panel-1.x/.env" "$root/panel/.env"
