@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 208" width="1120" height="208" role="img" aria-labelledby="title">
+  <title id="title">Automating — Pterodactyl Installer</title>
+  <defs>
+    <linearGradient id="bg" x2="1" y2=".3">
+      <stop stop-color="#0b1729"/><stop offset="1" stop-color="#103644"/>
+    </linearGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.4" fill="#63c5c4" opacity=".25"/>
+    </pattern>
+    <g id="server">
+      <rect width="178" height="39" rx="8" fill="#0b2031" stroke="#71d4cd" stroke-width="2"/>
+      <circle cx="20" cy="19.5" r="4" fill="#59ebc4"/>
+      <path d="M38 19.5h40m7 0h10" stroke="#74a9bb" stroke-linecap="round" stroke-width="4"/>
+      <path d="M137 14v11m9-11v11m9-11v11" stroke="#479098" stroke-width="3"/>
+    </g>
+  </defs>
+  <rect width="1120" height="208" fill="url(#bg)" rx="16"/>
+  <rect x="730" y="10" width="375" height="188" fill="url(#grid)"/>
+  <path d="M42 149 91 51h24l-49 98ZM110 86l13-25 44 88h-27l-10-20H89l11-21h19Z" fill="#5beac6"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-weight="700">
+    <text x="198" y="80" fill="#68eacb" font-size="25" letter-spacing="4">AUTOMATING</text>
+    <text x="196" y="142" fill="#f4fafc" font-size="52" letter-spacing="-1">Pterodactyl Installer</text>
+  </g>
+  <g transform="translate(878 35)">
+    <use href="#server"/><use href="#server" y="49"/><use href="#server" y="98"/>
+  </g>
+  <rect x="825" y="80" width="80" height="72" rx="13" fill="#5beac6" stroke="#103342" stroke-width="6"/>
+  <path d="m846 103 13 12-13 12m20 0h15" fill="none" stroke="#0b2031" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
