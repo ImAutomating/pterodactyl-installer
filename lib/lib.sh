@@ -30,18 +30,13 @@ set -e
 
 # ------------------ Variables ----------------- #
 
-# Versioning
-export GITHUB_SOURCE=${GITHUB_SOURCE:-master}
-export SCRIPT_RELEASE=${SCRIPT_RELEASE:-canary}
-
-# Pterodactyl versions
-export PANEL_MAJOR_VERSION="${PANEL_MAJOR_VERSION:-}"
-export PTERODACTYL_PANEL_VERSION="${PTERODACTYL_PANEL_VERSION:-}"
-export PTERODACTYL_PANEL_COMMIT="${PTERODACTYL_PANEL_COMMIT:-}"
-export PTERODACTYL_WINGS_VERSION="${PTERODACTYL_WINGS_VERSION:-}"
+# Modified by ImAutomating, 2026-12-18. Scripts and templates travel together.
+INSTALLER_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+# shellcheck source=lib/releases.sh
+source "$INSTALLER_DIR/lib/releases.sh"
 
 # Path (export everything that is possible, doesn't matter that it exists already)
-export PATH="$PATH:/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin"
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
 # OS
 export OS=""
@@ -51,12 +46,7 @@ export ARCH=""
 export SUPPORTED=false
 
 # download URLs
-export PANEL_DL_URL="${PANEL_DL_URL:-}"
-export WINGS_DL_BASE_URL="${WINGS_DL_BASE_URL:-}"
 export MARIADB_URL="https://downloads.mariadb.com/MariaDB/mariadb_repo_setup"
-export GITHUB_BASE_URL=${GITHUB_BASE_URL:-"https://raw.githubusercontent.com/pterodactyl-installer/pterodactyl-installer"}
-export GITHUB_URL="$GITHUB_BASE_URL/$GITHUB_SOURCE"
-
 # Colors
 COLOR_YELLOW=$'\033[1;33m'
 COLOR_GREEN=$'\033[0;32m'
@@ -67,13 +57,10 @@ COLOR_NC=$'\033[0m'
 email_regex="^[A-Za-z0-9_+-]+(\.[A-Za-z0-9_+-]+)*@([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$"
 
 # Charset used to generate random passwords
-password_charset='A-Za-z0-9!#%&()*+,-./:;<=>?@[\]^_`{|}~'
+password_charset='A-Za-z0-9'
+
 
 # --------------------- Lib -------------------- #
-
-lib_loaded() {
-  return 0
-}
 
 # -------------- Visual functions -------------- #
 
@@ -121,13 +108,12 @@ hyperlink() {
 
 # First argument is wings / panel / neither
 welcome() {
-  get_latest_versions "$1"
 
   print_brake 70
-  output "Pterodactyl panel installation script @ $SCRIPT_RELEASE"
+  output "Automating | Unofficial Pterodactyl installer $SCRIPT_RELEASE"
   output ""
   output "Copyright (C) 2018 - 2026, Vilhelm Prytz, <vilhelm@prytznet.se>"
-  output "https://github.com/pterodactyl-installer/pterodactyl-installer"
+  output "https://automating.pw  |  github.com/ImAutomating/pterodactyl-installer"
   output ""
   output "This script is not associated with the official Pterodactyl Project."
   output ""
@@ -135,125 +121,19 @@ welcome() {
   if [ "$1" == "panel" ]; then
     output "Selected pterodactyl/panel is $PTERODACTYL_PANEL_VERSION"
   elif [ "$1" == "wings" ]; then
-    output "Latest pterodactyl/wings is $PTERODACTYL_WINGS_VERSION"
+    output "Selected pterodactyl/wings is $PTERODACTYL_WINGS_VERSION"
   fi
   print_brake 70
 }
 
 # ---------------- Lib functions --------------- #
 
-ensure_jq() {
-  if ! command -v jq >/dev/null 2>&1; then
-    update_repos
-    install_packages "jq"
-  fi
-}
-
-validate_panel_version() {
-  PANEL_MAJOR_VERSION="${PANEL_MAJOR_VERSION:-1}"
-  PANEL_MAJOR_VERSION="${PANEL_MAJOR_VERSION#v}"
-  if [[ ! "$PANEL_MAJOR_VERSION" =~ ^[12]$ ]]; then
-    error "PANEL_MAJOR_VERSION must be 1, v1, 2 or v2"
-    return 1
-  fi
-}
-
-ask_panel_version() {
-  if [ -z "$PANEL_MAJOR_VERSION" ]; then
-    while true; do
-      echo -n "* Panel version: v1 (stable) or v2 (experimental) [1]: "
-      read -r PANEL_MAJOR_VERSION
-      PANEL_MAJOR_VERSION="${PANEL_MAJOR_VERSION:-1}"
-      validate_panel_version && break
-    done
-  fi
-  validate_panel_version || return 1
-  if [[ "$PANEL_MAJOR_VERSION" == "2" ]]; then
-    warning "Pterodactyl v2 is pre-release software."
-    echo -n "* Install experimental Panel v2? (y/N): "
-    read -r CONFIRM_EXPERIMENTAL
-    if ! is_yes "$CONFIRM_EXPERIMENTAL"; then
-      error "Installation aborted."
-      exit 1
-    fi
-  fi
-}
-
-get_latest_release() {
-  local repo="$1"
-  local major="${2:-}"
-  local releases tag
-  local page=1
-  if [ -z "$major" ]; then
-    releases=$(curl -fsSL "https://api.github.com/repos/$repo/releases/latest") || return 1
-    tag=$(jq -er 'select(.draft == false and .prerelease == false) | .tag_name' <<<"$releases") || return 1
-  else
-    while true; do
-      releases=$(curl -fsSL "https://api.github.com/repos/$repo/releases?per_page=100&page=$page") || return 1
-      jq -e 'type == "array" and length > 0' <<<"$releases" >/dev/null || return 1
-      tag=$(jq -r --arg major "$major" '[.[] | select(.draft == false and .prerelease == false) |
-        .tag_name | select(test("^v" + $major + "\\.[0-9]+\\.[0-9]+$"))] |
-        sort_by(ltrimstr("v") | split(".") | map(tonumber)) | last // empty' <<<"$releases") || return 1
-      [ -n "$tag" ] && break
-      page=$((page + 1))
-    done
-  fi
-  [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || return 1
-  echo "$tag"
-}
-
-get_latest_versions() {
-  local response
-  case "${1:-}" in
-  panel)
-    validate_panel_version || return 1
-    ensure_jq
-    output "Retrieving Panel version information..."
-    if [ "$PANEL_MAJOR_VERSION" == "2" ]; then
-      if [ -z "$PTERODACTYL_PANEL_COMMIT" ]; then
-        response=$(curl -fsSL https://api.github.com/repos/pterodactyl/panel/commits/2.0-develop) || return 1
-        PTERODACTYL_PANEL_COMMIT=$(jq -er '.sha' <<<"$response") || return 1
-      fi
-      [[ "$PTERODACTYL_PANEL_COMMIT" =~ ^[0-9a-f]{40}$ ]] || return 1
-      PTERODACTYL_PANEL_VERSION="2.0-develop@$PTERODACTYL_PANEL_COMMIT (experimental)"
-      PANEL_DL_URL="https://github.com/pterodactyl/panel/archive/$PTERODACTYL_PANEL_COMMIT.tar.gz"
-    else
-      if [[ ! "$PTERODACTYL_PANEL_VERSION" =~ ^v1\.[0-9]+\.[0-9]+$ ]]; then
-        PTERODACTYL_PANEL_VERSION=$(get_latest_release "pterodactyl/panel" 1) || return 1
-      fi
-      PANEL_DL_URL="https://github.com/pterodactyl/panel/releases/download/$PTERODACTYL_PANEL_VERSION/panel.tar.gz"
-    fi
-    ;;
-  wings)
-    ensure_jq
-    output "Retrieving Wings release information..."
-    if [ -z "$PTERODACTYL_WINGS_VERSION" ]; then
-      PTERODACTYL_WINGS_VERSION=$(get_latest_release "pterodactyl/wings") || return 1
-    fi
-    [[ "$PTERODACTYL_WINGS_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || return 1
-    WINGS_DL_BASE_URL="https://github.com/pterodactyl/wings/releases/download/$PTERODACTYL_WINGS_VERSION/wings_linux_"
-    ;;
-  esac
-}
-
-update_lib_source() {
-  GITHUB_URL="$GITHUB_BASE_URL/$GITHUB_SOURCE"
-  rm -rf /tmp/lib.sh
-  curl -fsSL -o /tmp/lib.sh "$GITHUB_URL"/lib/lib.sh
-  # shellcheck source=lib/lib.sh
-  source /tmp/lib.sh
-}
-
 run_installer() {
-  local script
-  script=$(curl -fsSL "$GITHUB_URL/installers/$1.sh") || return 1
-  bash -e -o pipefail -c "$script"
+  bash -eo pipefail "$INSTALLER_DIR/installers/$1.sh"
 }
 
 run_ui() {
-  local script
-  script=$(curl -fsSL "$GITHUB_URL/ui/$1.sh") || return 1
-  bash -e -o pipefail -c "$script"
+  bash -eo pipefail "$INSTALLER_DIR/ui/$1.sh"
 }
 
 array_contains_element() {
@@ -346,7 +226,7 @@ load_install_settings() {
       valid_email "$value" || return 1
       ;;
     PANEL_MAJOR_VERSION)
-      [[ "$value" =~ ^[12]$ ]] || return 1
+      [[ "$value" == 2 ]] || return 1
       ;;
     *)
       error "Invalid INSTALL_SETTINGS entry."
@@ -373,9 +253,7 @@ load_install_settings() {
 }
 
 verify_fqdn() {
-  local script
-  script=$(curl -fsSL "$GITHUB_URL/lib/verify-fqdn.sh") || return 1
-  bash -e -o pipefail -c "$script" -- "$1"
+  bash -eo pipefail "$INSTALLER_DIR/lib/verify-fqdn.sh" "$1"
 }
 
 gen_passwd() {
@@ -413,7 +291,10 @@ create_db_user() {
 
   output "Creating database user $db_user_name..."
 
-  mariadb -u root -e "SET SESSION sql_mode = 'NO_BACKSLASH_ESCAPES'; CREATE USER '$db_user_name'@'$db_host' IDENTIFIED BY '$db_user_password';"
+  mariadb -u root <<SQL
+SET SESSION sql_mode = 'NO_BACKSLASH_ESCAPES';
+CREATE USER '$db_user_name'@'$db_host' IDENTIFIED BY '$db_user_password';
+SQL
   mariadb -u root -e "FLUSH PRIVILEGES;"
 
   output "Database user $db_user_name created"
@@ -655,6 +536,9 @@ install_firewall() {
       install_packages "ufw" true
     fi
 
+    local ssh_port="${SSH_CONNECTION##* }"
+    [[ -z "$ssh_port" || "$ssh_port" =~ ^[0-9]+$ ]] || return 1
+    ufw allow "${ssh_port:-22}/tcp"
     ufw --force enable
 
     success "Enabled Uncomplicated Firewall (UFW)"
@@ -714,12 +598,8 @@ check_os_x86_64() {
 
 # wings virtualization check
 check_virt() {
-  output "Installing virt-what..."
-
-  update_repos true
-  install_packages "virt-what" true
-
-  virt_serv=$(virt-what)
+  local virt_serv
+  virt_serv=$(systemd-detect-virt || true)
 
   case "$virt_serv" in
   *openvz* | *lxc*)
@@ -741,7 +621,7 @@ check_virt() {
     exit 1
   fi
 
-  success "System is compatible with docker"
+  output "Check that the host supports Docker before continuing."
 }
 
 # Exit with error status code if user is not root
@@ -813,9 +693,7 @@ export CACHE_SERVICE="redis-server"
 export PHP_BIN="/usr/bin/php8.3"
 case "$OS" in
 ubuntu)
-  [ "$OS_VER_MAJOR" == "22" ] && SUPPORTED=true
-  [ "$OS_VER_MAJOR" == "24" ] && SUPPORTED=true
-  [ "$OS_VER_MAJOR" == "26" ] && SUPPORTED=true
+  [[ "$OS_VER" =~ ^(22|24|26)\.04$ ]] && SUPPORTED=true
   export DEBIAN_FRONTEND=noninteractive
   ;;
 debian)

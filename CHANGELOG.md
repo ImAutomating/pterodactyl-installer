@@ -2,6 +2,13 @@
 
 This project follows the [semantic versioning](https://semver.org) convention. Changelog points should be divided into fixed, changed, or added.
 
+## Automating v2.0.0-rc.1 (2026-12-18)
+
+- Bundle the installer, licence and templates for automating.pw. Replace remote script loading and public IP checking with local files and resolver output.
+- Pin official Panel 2.0.0 and Wings 1.13.6 release assets and verify their SHA-256 digests. Remove the development frontend build.
+- Add native V1.15.3 preflight, side-by-side upgrade, protected backups, NGINX asset handling, recovery notes and isolated tests.
+- Retain separate Panel, Wings, combined installation and removal menus. Default to Europe/London.
+
 ## v1.4.0 (released on 2026-10-10)
 
 ### Fixed

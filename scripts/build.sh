@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Build a readable, self-contained download for https://automating.pw/pterodactyl.sh
+set -euo pipefail
+export LC_ALL=C
+cd "$(dirname "$0")/.."
+out=dist
+mkdir -p "$out"
+tmp=$(mktemp "$out/.build.XXXXXXXX")
+trap 'rm -f "$tmp"' EXIT
+{
+  cat <<'HEADER'
+#!/usr/bin/env bash
+# Automating | https://automating.pw/pterodactyl.sh
+# https://github.com/ImAutomating/pterodactyl-installer
+# GPL-3.0-or-later. Includes the installer sources and licence below.
+set -eo pipefail
+bundle=$(mktemp -d)
+trap 'rm -rf -- "$bundle"' EXIT
+mkdir -p "$bundle"/{configs,docs,installers,lib,ui}
+HEADER
+  for path in install.sh lib/*.sh installers/{panel,upgrade,wings,uninstall}.sh ui/*.sh configs/* docs/RECOVERY.md LICENSE; do
+    [[ -f "$path" && ! -L "$path" && "$path" =~ ^[a-zA-Z0-9_./-]+$ ]]
+    if grep -qxF AUTOMATING_FILE_END "$path"; then exit 1; fi
+    printf "cat > \"\$bundle/%s\" <<'AUTOMATING_FILE_END'\n" "$path"
+    cat "$path"
+    if [[ -n "$(tail -c 1 "$path")" ]]; then printf '\n'; fi
+    echo AUTOMATING_FILE_END
+  done
+  # shellcheck disable=SC2016
+  echo 'bash "$bundle/install.sh" "$@"'
+} > "$tmp"
+bash -n "$tmp"
+chmod 0644 "$tmp"
+mv "$tmp" "$out/pterodactyl.sh"
+(cd "$out" && sha256sum pterodactyl.sh > pterodactyl.sh.sha256)

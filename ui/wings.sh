@@ -28,13 +28,9 @@ set -e -o pipefail
 #                                                                                    #
 ######################################################################################
 
-# Check if script is loaded, load if not or fail otherwise.
-fn_exists() { declare -F "$1" >/dev/null; }
-if ! fn_exists lib_loaded; then
-  # shellcheck source=lib/lib.sh
-  source /tmp/lib.sh || source <(curl -sSL "$GITHUB_BASE_URL/$GITHUB_SOURCE"/lib/lib.sh)
-  ! fn_exists lib_loaded && echo "* ERROR: Could not load lib script" && exit 1
-fi
+# Modified by ImAutomating, 2026-12-18. Use this distribution only.
+# shellcheck source=lib/lib.sh
+source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)/lib/lib.sh"
 
 # ------------------ Variables ----------------- #
 
@@ -82,17 +78,12 @@ ask_database_external() {
 
   if is_yes "$CONFIRM_DBEXTERNAL"; then
     while true; do
-      echo -n "* Enter the panel address (blank for any address): "
+      echo -n "* Enter the specific Panel hostname or IP address: "
       read -r CONFIRM_DBEXTERNAL_HOST
-      [ -z "$CONFIRM_DBEXTERNAL_HOST" ] && break
       valid_hostname "$CONFIRM_DBEXTERNAL_HOST" && break
     done
-    if [ "$CONFIRM_DBEXTERNAL_HOST" == "" ]; then
-      MYSQL_DBHOST_HOST="%"
-    else
-      MYSQL_DBHOST_HOST="${CONFIRM_DBEXTERNAL_HOST#[}"
-      MYSQL_DBHOST_HOST="${MYSQL_DBHOST_HOST%]}"
-    fi
+    MYSQL_DBHOST_HOST="${CONFIRM_DBEXTERNAL_HOST#[}"
+    MYSQL_DBHOST_HOST="${MYSQL_DBHOST_HOST%]}"
     [ "$CONFIGURE_FIREWALL" == true ] && ask_database_firewall
     return 0
   fi
@@ -113,14 +104,9 @@ ask_database_firewall() {
 
 main() {
   # check if we can detect an already existing installation
-  if [ -d "/etc/pterodactyl" ]; then
-    warning "The script has detected that you already have Pterodactyl wings on your system! You cannot run the script multiple times, it will fail!"
-    echo -e -n "* Are you sure you want to proceed? (y/N): "
-    read -r CONFIRM_PROCEED
-    if ! is_yes "$CONFIRM_PROCEED"; then
-      error "Installation aborted!"
-      exit 1
-    fi
+  if [[ -e /etc/pterodactyl || -e /usr/local/bin/wings ]]; then
+    error "Wings is already present. The fresh installer will not overwrite it."
+    exit 1
   fi
 
   welcome "wings"

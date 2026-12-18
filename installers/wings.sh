@@ -28,13 +28,9 @@ set -e -o pipefail
 #                                                                                    #
 ######################################################################################
 
-# Check if script is loaded, load if not or fail otherwise.
-fn_exists() { declare -F "$1" >/dev/null; }
-if ! fn_exists lib_loaded; then
-  # shellcheck source=lib/lib.sh
-  source /tmp/lib.sh || source <(curl -sSL "$GITHUB_BASE_URL/$GITHUB_SOURCE"/lib/lib.sh)
-  ! fn_exists lib_loaded && echo "* ERROR: Could not load lib script" && exit 1
-fi
+# Modified by ImAutomating, 2026-12-18. Use this distribution only.
+# shellcheck source=lib/lib.sh
+source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)/lib/lib.sh"
 
 # ------------------ Variables ----------------- #
 
@@ -72,7 +68,11 @@ enable_services() {
 dep_install() {
   output "Installing dependencies for $OS $OS_VER..."
 
-  [ "$CONFIGURE_FIREWALL" == true ] && install_firewall && firewall_ports
+  update_repos
+  if [[ "$CONFIGURE_FIREWALL" == true ]]; then
+    install_firewall
+    firewall_ports
+  fi
 
   case "$OS" in
   ubuntu | debian)
@@ -127,9 +127,11 @@ ptdl_dl() {
   echo "* Downloading Pterodactyl Wings.. "
 
   mkdir -p /etc/pterodactyl
-  curl -fL -o /usr/local/bin/wings "$WINGS_DL_BASE_URL$ARCH"
-
-  chmod u+x /usr/local/bin/wings
+  local binary
+  binary=$(mktemp)
+  download_wings "$ARCH" "$binary"
+  install -m 0755 "$binary" /usr/local/bin/wings
+  rm -f "$binary"
 
   success "Pterodactyl Wings downloaded successfully"
 }
@@ -137,7 +139,7 @@ ptdl_dl() {
 systemd_file() {
   output "Installing systemd service.."
 
-  curl -fsSL -o /etc/systemd/system/wings.service "$GITHUB_URL"/configs/wings.service
+  install -m 0644 "$INSTALLER_DIR/configs/wings.service" /etc/systemd/system/wings.service
   systemctl daemon-reload
   systemctl enable wings
 
@@ -215,7 +217,6 @@ configure_mysql() {
 # --------------- Main functions --------------- #
 
 perform_install() {
-  get_latest_versions wings
   output "Installing pterodactyl wings.."
   dep_install
   ptdl_dl

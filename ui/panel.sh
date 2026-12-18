@@ -28,13 +28,9 @@ set -e -o pipefail
 #                                                                                    #
 ######################################################################################
 
-# Check if script is loaded, load if not or fail otherwise.
-fn_exists() { declare -F "$1" >/dev/null; }
-if ! fn_exists lib_loaded; then
-  # shellcheck source=lib/lib.sh
-  source /tmp/lib.sh || source <(curl -sSL "$GITHUB_BASE_URL/$GITHUB_SOURCE"/lib/lib.sh)
-  ! fn_exists lib_loaded && echo "* ERROR: Could not load lib script" && exit 1
-fi
+# Modified by ImAutomating, 2026-12-18. Use this distribution only.
+# shellcheck source=lib/lib.sh
+source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)/lib/lib.sh"
 
 # ------------------ Variables ----------------- #
 
@@ -113,12 +109,11 @@ main() {
   # check if we can detect an already existing installation
   if [ -d "/var/www/pterodactyl" ]; then
     error "An existing Panel installation was detected. This script only supports fresh installations."
-    output "You can remove existing installations by running the uninstall script."
+    output "For an existing V1 Panel use the upgrade check first."
     output "You can upgrade your existing installation using the following guide: https://docs.pterodactyl.io/v2/upgrading/upgrading-from-v1"
     exit 1
   fi
 
-  ask_panel_version
   welcome "panel"
 
   check_os_x86_64
@@ -148,16 +143,15 @@ main() {
     valid_panel_database_password "$MYSQL_PASSWORD" && break
   done
 
-  timezone_list=$(curl -fsSL "$GITHUB_URL/configs/valid_timezones.txt")
-  readarray -t valid_timezones <<<"$timezone_list"
+  readarray -t valid_timezones < "$INSTALLER_DIR/configs/valid_timezones.txt"
   output "List of valid timezones here $(hyperlink "https://www.php.net/manual/en/timezones.php")"
 
   while [ -z "$timezone" ]; do
-    echo -n "* Select timezone [Europe/Stockholm]: "
+    echo -n "* Select timezone [Europe/London]: "
     read -r timezone_input
 
     array_contains_element "$timezone_input" "${valid_timezones[@]}" && timezone="$timezone_input"
-    [ -z "$timezone_input" ] && timezone="Europe/Stockholm" # because köttbullar!
+    [ -z "$timezone_input" ] && timezone="Europe/London"
     [ -n "$timezone" ] || error "Invalid timezone. Try again."
   done
 
@@ -253,7 +247,7 @@ summary() {
 
 goodbye() {
   print_brake 62
-  output "Panel installation completed"
+  output "Panel installation completed. Back up .env and APP_KEY securely off this host."
   output ""
 
   [ "$CONFIGURE_LETSENCRYPT" == true ] && output "Your panel should be accessible from $(hyperlink "$FQDN")"

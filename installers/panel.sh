@@ -28,13 +28,9 @@ set -e -o pipefail
 #                                                                                    #
 ######################################################################################
 
-# Check if script is loaded, load if not or fail otherwise.
-fn_exists() { declare -F "$1" >/dev/null; }
-if ! fn_exists lib_loaded; then
-  # shellcheck source=lib/lib.sh
-  source /tmp/lib.sh || source <(curl -sSL "$GITHUB_BASE_URL/$GITHUB_SOURCE"/lib/lib.sh)
-  ! fn_exists lib_loaded && echo "* ERROR: Could not load lib script" && exit 1
-fi
+# Modified by ImAutomating, 2026-12-18. Use this distribution only.
+# shellcheck source=lib/lib.sh
+source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)/lib/lib.sh"
 
 # ------------------ Variables ----------------- #
 
@@ -47,7 +43,7 @@ MYSQL_USER="${MYSQL_USER:-pterodactyl}"
 MYSQL_PASSWORD="${MYSQL_PASSWORD:-$(gen_passwd 64)}"
 
 # Environment
-timezone="${timezone:-Europe/Stockholm}"
+timezone="${timezone:-Europe/London}"
 telemetry="${telemetry:-true}"
 
 # Assume SSL, will fetch different config if true
@@ -80,7 +76,7 @@ if (( ${#missing[@]} > 0 )); then
   exit 1
 fi
 
-validate_panel_version
+export -n user_password MYSQL_PASSWORD
 valid_database_identifier "$MYSQL_DB"
 valid_database_identifier "$MYSQL_USER"
 valid_panel_database_password "$MYSQL_PASSWORD"
@@ -94,31 +90,31 @@ if [ -d /var/www/pterodactyl ]; then
   output "Upgrade guide: https://docs.pterodactyl.io/v2/upgrading/upgrading-from-v1"
   exit 1
 fi
-get_latest_versions panel
 
 # --------- Main installation functions -------- #
 
 install_composer() {
   output "Installing composer.."
-  curl -fsSL https://getcomposer.org/installer | "$PHP_BIN" -- --2 --install-dir=/usr/local/bin --filename=composer
+  local expected setup
+  setup=$(mktemp)
+  expected=$(curl -fsS https://composer.github.io/installer.sig)
+  curl -fsS https://getcomposer.org/installer -o "$setup"
+  [[ "$expected" =~ ^[0-9a-f]{96}$ ]]
+  printf '%s  %s\n' "$expected" "$setup" | sha384sum -c -
+  "$PHP_BIN" "$setup" --2 --install-dir=/usr/local/bin --filename=composer
+  rm -f "$setup"
   success "Composer installed!"
 }
 
 ptdl_dl() {
   output "Downloading pterodactyl panel files .. "
-  mkdir -p /var/www/pterodactyl
+  mkdir -p /var/www
+  mkdir /var/www/pterodactyl
   cd /var/www/pterodactyl || exit
-
-  output "Installing Panel $PTERODACTYL_PANEL_VERSION"
-  curl -fLo panel.tar.gz "$PANEL_DL_URL"
-  if [ "$PANEL_MAJOR_VERSION" == "2" ]; then
-    tar -xzvf panel.tar.gz --strip-components=1
-  else
-    tar -xzvf panel.tar.gz
-  fi
+  unpack_panel
   chmod -R 755 storage/* bootstrap/cache/
 
-  cp .env.example .env
+  install -m 0600 .env.example .env
 
   success "Downloaded pterodactyl panel files!"
 }
@@ -129,13 +125,17 @@ install_composer_deps() {
   "$PHP_BIN" /usr/local/bin/composer install --no-dev --optimize-autoloader
   "$PHP_BIN" /usr/local/bin/composer check-platform-reqs --no-dev
   success "Installed composer dependencies!"
+}
 
-  if [ "$PANEL_MAJOR_VERSION" == "2" ]; then
-    output "Building Panel v2 frontend.."
-    npm ci --include=dev
-    npm run build:production
-    success "Built Panel frontend!"
-  fi
+# Pass secrets via stdin so they never appear in the OS process list.
+artisan_with_password() {
+  local secret=$1
+  shift
+  # shellcheck disable=SC2016
+  printf '%s' "$secret" | "$PHP_BIN" -r '
+    $_SERVER["argv"][] = "--password=" . stream_get_contents(STDIN);
+    require "artisan";
+  ' -- "$@" --no-interaction
 }
 
 # Configure environment
@@ -164,23 +164,21 @@ configure() {
     --settings-ui=true
 
   # Fill in environment:database credentials automatically
-  "$PHP_BIN" artisan p:environment:database \
+  artisan_with_password "$MYSQL_PASSWORD" p:environment:database \
     --host="127.0.0.1" \
     --port="3306" \
     --database="$MYSQL_DB" \
-    --username="$MYSQL_USER" \
-    --password="$MYSQL_PASSWORD"
+    --username="$MYSQL_USER"
 
   # configures database
   "$PHP_BIN" artisan migrate --seed --force
 
   # Create user account
-  "$PHP_BIN" artisan p:user:make \
+  artisan_with_password "$user_password" p:user:make \
     --email="$user_email" \
     --username="$user_username" \
     --name-first="$user_firstname" \
     --name-last="$user_lastname" \
-    --password="$user_password" \
     --admin=1
 
   success "Configured environment!"
@@ -191,10 +189,10 @@ set_folder_permissions() {
   # if os is ubuntu or debian, we do this
   case "$OS" in
   debian | ubuntu)
-    chown -R www-data:www-data ./*
+    chown -R www-data:www-data .
     ;;
   rocky | almalinux)
-    chown -R nginx:nginx ./*
+    chown -R nginx:nginx .
     ;;
   esac
 }
@@ -221,7 +219,7 @@ insert_cronjob() {
 install_pteroq() {
   output "Installing pteroq service.."
 
-  curl -fsSL -o /etc/systemd/system/pteroq.service "$GITHUB_URL"/configs/pteroq.service
+  install -m 0644 "$INSTALLER_DIR/configs/pteroq.service" /etc/systemd/system/pteroq.service
   sed -i -e "s@redis-server.service@${CACHE_SERVICE}.service@g" -e "s@/usr/bin/php @$PHP_BIN @g" /etc/systemd/system/pteroq.service
 
   case "$OS" in
@@ -261,7 +259,7 @@ selinux_allow() {
 }
 
 php_fpm_conf() {
-  curl -fsSL -o /etc/php-fpm.d/www-pterodactyl.conf "$GITHUB_URL"/configs/www-pterodactyl.conf
+  install -m 0644 "$INSTALLER_DIR/configs/www-pterodactyl.conf" /etc/php-fpm.d/www-pterodactyl.conf
 
   systemctl enable php-fpm
   systemctl start php-fpm
@@ -274,11 +272,8 @@ ubuntu_dep() {
   # Add Ubuntu universe repo
   add-apt-repository universe -y
   case "$OS_VER_MAJOR" in
-  22)
+  22 | 26)
     LC_ALL=C.UTF-8 add-apt-repository -y ppa:ondrej/php
-    ;;
-  26)
-    debian_dep # Sury also provides PHP 8.3 packages for Ubuntu 26.04.
     ;;
   esac
 }
@@ -313,7 +308,10 @@ dep_install() {
   # Update repos before installing
   update_repos
 
-  [ "$CONFIGURE_FIREWALL" == true ] && install_firewall && firewall_ports
+  if [[ "$CONFIGURE_FIREWALL" == true ]]; then
+    install_firewall
+    firewall_ports
+  fi
 
   case "$OS" in
   ubuntu | debian)
@@ -360,19 +358,6 @@ dep_install() {
     ;;
   esac
 
-  local setup_url
-  if [ "$PANEL_MAJOR_VERSION" == "2" ]; then
-    case "$OS" in
-    ubuntu | debian)
-      setup_url="https://deb.nodesource.com/setup_22.x"
-      ;;
-    rocky | almalinux)
-      setup_url="https://rpm.nodesource.com/setup_22.x"
-      ;;
-    esac
-    curl -fsSL "$setup_url" | bash -
-    install_packages "nodejs"
-  fi
   enable_services
 
   success "Dependencies installed!"
@@ -443,23 +428,13 @@ configure_nginx() {
     ;;
   esac
 
-  rm -rf "$CONFIG_PATH_ENABL"/default
+  if [[ -L "$CONFIG_PATH_ENABL/default" ]]; then unlink "$CONFIG_PATH_ENABL/default"; fi
 
-  curl -fsSL -o "$CONFIG_PATH_AVAIL"/pterodactyl.conf "$GITHUB_URL"/configs/$DL_FILE
+  install -m 0644 "$INSTALLER_DIR/configs/$DL_FILE" "$CONFIG_PATH_AVAIL/pterodactyl.conf"
 
   sed -i -e "s@<domain>@${FQDN}@g" "$CONFIG_PATH_AVAIL"/pterodactyl.conf
 
   sed -i -e "s@<php_socket>@${PHP_SOCKET}@g" "$CONFIG_PATH_AVAIL"/pterodactyl.conf
-  if [ "$PANEL_MAJOR_VERSION" == "2" ]; then
-    # ^~ prevents asset paths from falling through to the PHP handler.
-    # shellcheck disable=SC2016
-    sed -i '/    location ~ \\.php\$ {/i\
-    location ^~ /assets/ {\n\
-        location ~ /\\. { deny all; }\n\
-        try_files $uri =404;\n\
-    }\n' "$CONFIG_PATH_AVAIL"/pterodactyl.conf
-  fi
-
   case "$OS" in
   ubuntu | debian)
     ln -sf "$CONFIG_PATH_AVAIL"/pterodactyl.conf "$CONFIG_PATH_ENABL"/pterodactyl.conf
