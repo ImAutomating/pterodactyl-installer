@@ -2,6 +2,10 @@
 
 This project follows the [semantic versioning](https://semver.org) convention. Changelog points should be divided into fixed, changed, or added.
 
+## Automating v2.0.0-rc.3 (2026-12-18)
+
+- Accept `yes` and `y` in any capitalisation to confirm a Panel upgrade. Pressing Enter still cancels.
+
 ## Automating v2.0.0-rc.2 (2026-12-18)
 
 - Require only the exact word `YES` to confirm a Panel upgrade.

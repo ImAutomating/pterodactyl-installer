@@ -116,7 +116,7 @@ upgrade() {
   warning "Panel downtime and database changes ahead. Check billing, themes and add-ons, test a clone and take an independent snapshot first."
   output "Wings, server files and the application key will be left in place. No automatic database rollback."
   local confirm
-  if ! IFS= read -rp "Type YES to continue: " confirm || [[ "$confirm" != YES ]]; then
+  if ! IFS= read -rp "Continue with the Panel upgrade? (yes/y or Enter to cancel) " confirm || ! is_yes "$confirm"; then
     die "Cancelled without upgrading."
   fi
 

@@ -3,6 +3,8 @@
 set -eo pipefail
 source installers/upgrade.sh
 source lib/releases.sh
+# Load the same confirmation helper without running the host and root checks.
+source <(sed -n '/^is_yes() {$/,/^}$/p' lib/lib.sh)
 scenario=$1
 root=$2
 INSTALLER_DIR=$PWD
@@ -62,7 +64,9 @@ cp "$site" "$root/original"
 preflight
 case "$scenario" in
   cancel) upgrade <<< 'UPGRADE games' ;;
-  lowercase) upgrade <<< 'yes' ;;
+  negative) upgrade <<< 'no' ;;
+  partial) upgrade <<< 'ye' ;;
+  accept-*) upgrade <<< "${scenario#accept-}" ;;
   blank) upgrade <<< '' ;;
   padded) upgrade <<< ' YES ' ;;
   *) upgrade <<< 'YES' ;;
