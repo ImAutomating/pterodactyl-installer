@@ -2,6 +2,12 @@
 
 This project follows the [semantic versioning](https://semver.org) convention. Changelog points should be divided into fixed, changed, or added.
 
+## Automating v2.0.0-rc.5 (2026-12-18)
+
+- Check for stable Panel 2.x and Wings 1.x updates. Show versions and confirm before applying any change.
+- Verify downloads, back up existing installations and attempt to recover Wings if the new binary fails to start.
+- Move uninstall to option 9 and quit to option 10. Keep V1 migration separate from regular updates.
+
 ## Automating v2.0.0-rc.4 (2026-12-18)
 
 - Ship a one-time cPanel launcher that downloads the current release-v2 snapshot on each run.

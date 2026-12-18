@@ -27,7 +27,16 @@ run_installer() {
 STUB
 # Five empty/default fields across database, timezone and admin email.
 panel_input=$'\n\n\n\ncontact@example.org\n\nsample\nTest\nAdmin\nexamplePass123\npanel.example.org\nn\nn\nn\nn\ny'
-bash install.sh <<< 6 >/dev/null
+bash install.sh <<< 10 > menu.out
+mkdir installers
+printf '%s\n' 'echo "$1" > chosen' > installers/update.sh
+choices=(updates update-panel update-wings update-both)
+for i in 0 1 2 3; do
+  bash install.sh <<< "$((5+i))" >/dev/null
+  [[ "$(cat chosen)" == "${choices[i]}" ]]
+done
+grep -Fq '[9] Uninstall (destructive)' menu.out
+echo 'PASS update menu and two-digit quit'
 if bash install.sh <<< '0+1' >/dev/null 2>&1; then exit 1; fi
 bash install.sh <<< "0
 $panel_input" > panel.out

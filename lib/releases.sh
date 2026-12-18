@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Reviewed release assets. Change each tag and its digest together.
-export SCRIPT_RELEASE="v2.0.0-rc.4"
+export SCRIPT_RELEASE="v2.0.0-rc.5"
 export PANEL_MAJOR_VERSION=2
 export PTERODACTYL_PANEL_VERSION=v2.0.0
 export PTERODACTYL_WINGS_VERSION=v1.13.6
@@ -11,7 +11,7 @@ export V1_REQUIRED
 
 download_verified() {
   local url=$1 digest=$2 file=$3
-  curl --proto '=https' --proto-redir '=https' --retry 3 --connect-timeout 20 -fsSL -o "$file" "$url" || return 1
+  curl -q --proto '=https' --proto-redir '=https' --retry 3 --connect-timeout 20 -fsSL -o "$file" "$url" || return 1
   printf '%s  %s\n' "$digest" "$file" | sha256sum --check --status || {
     echo "Download verification failed for $url" >&2
     return 1

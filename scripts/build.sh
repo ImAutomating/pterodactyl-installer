@@ -19,7 +19,7 @@ bundle=$(mktemp -d)
 trap 'rm -rf -- "$bundle"' EXIT
 mkdir -p "$bundle"/{configs,docs,installers,lib,ui}
 HEADER
-  for path in install.sh lib/*.sh installers/{panel,upgrade,wings,uninstall}.sh ui/*.sh configs/* docs/RECOVERY.md LICENSE; do
+  for path in install.sh lib/*.sh lib/latest.py installers/{panel,upgrade,update,wings,uninstall}.sh ui/*.sh configs/* docs/RECOVERY.md docs/UPDATE-RECOVERY.md LICENSE; do
     [[ -f "$path" && ! -L "$path" && "$path" =~ ^[a-zA-Z0-9_./-]+$ ]]
     if grep -qxF AUTOMATING_FILE_END "$path"; then exit 1; fi
     printf "cat > \"\$bundle/%s\" <<'AUTOMATING_FILE_END'\n" "$path"

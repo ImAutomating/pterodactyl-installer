@@ -35,13 +35,13 @@ source "$dir/lib/releases.sh"
 usage() {
   echo "Automating $SCRIPT_RELEASE  |  https://automating.pw/pterodactyl.sh"
   echo "Unofficial installer for Panel $PTERODACTYL_PANEL_VERSION and Wings $PTERODACTYL_WINGS_VERSION"
-  echo "Usage: bash pterodactyl.sh [panel|wings|both|check|upgrade|uninstall|--version|--help]"
+  echo "Usage: bash pterodactyl.sh [panel|wings|both|check|upgrade|updates|update-panel|update-wings|update-both|uninstall|--version|--help]"
   echo "Run without arguments for a menu. Check inspects a native V1 install without upgrading."
 }
 [[ $# -le 1 ]] || { usage; exit 2; }
 case "${1:-}" in
   --help|-h|--version) usage; exit 0 ;;
-  panel|wings|both|check|upgrade|uninstall|'') ;;
+  panel|wings|both|check|upgrade|updates|update-panel|update-wings|update-both|uninstall|'') ;;
   *) usage >&2; exit 2 ;;
 esac
 
@@ -52,11 +52,12 @@ action="${1:-}"
 if [[ -z "$action" ]]; then
   welcome ""
   options=("Fresh Panel $PTERODACTYL_PANEL_VERSION" "Fresh Wings $PTERODACTYL_WINGS_VERSION" "Fresh Panel and Wings" \
-    "Check V1 upgrade readiness" "Upgrade Panel $V1_REQUIRED to $PTERODACTYL_PANEL_VERSION" "Uninstall (destructive)" "Quit")
-  actions=(panel wings both check upgrade uninstall quit)
+    "Check V1 upgrade readiness" "Upgrade Panel $V1_REQUIRED to $PTERODACTYL_PANEL_VERSION" \
+    "Check for updates" "Update Panel" "Update Wings" "Update Panel and Wings" "Uninstall (destructive)" "Quit")
+  actions=(panel wings both check upgrade updates update-panel update-wings update-both uninstall quit)
   for index in "${!options[@]}"; do output "[$index] ${options[index]}"; done
-  read -rp "* Choose 0-6: " selection
-  [[ "$selection" =~ ^[0-6]$ ]] || { error "Invalid selection"; exit 2; }
+  read -rp "* Choose 0-10: " selection
+  [[ "$selection" =~ ^([0-9]|10)$ ]] || { error "Invalid selection"; exit 2; }
   action=${actions[selection]}
 fi
 [[ "$action" != quit ]] || exit 0
@@ -65,6 +66,7 @@ exec 9> /run/automating-pterodactyl.lock
 flock -n 9 || { error "Another installer is running."; exit 1; }
 case "$action" in
   check|upgrade) bash "$dir/installers/upgrade.sh" "$action" ;;
+  updates|update-panel|update-wings|update-both) bash "$dir/installers/update.sh" "$action" ;;
   both)
     INSTALL_SETTINGS=$(mktemp)
     export INSTALL_SETTINGS

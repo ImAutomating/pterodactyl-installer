@@ -51,16 +51,25 @@ database_identity() {
   ' 2>/dev/null)
 }
 
+panel_version() {
+  sed -nE "s/^[[:space:]]*'version'[[:space:]]*=>[[:space:]]*'([^']+)'.*/\\1/p" "$1/config/app.php"
+}
+
 preflight() {
+  local mode=${1:-upgrade}
   [[ "$OS" == ubuntu || "$OS" == debian ]] || die "Native Ubuntu or Debian required."
   [[ -d "$live" && ! -L "$live" && -f "$live/artisan" && -f "$live/.env" && ! -L "$live/.env" &&
      -f "$live/vendor/autoload.php" && ! -e "$live/bootstrap/cache/config.php" ]] ||
-    die "Expected stock V1 files, a regular .env and no cached configuration in $live."
+    die "Expected stock Panel files, a regular .env and no cached configuration in $live."
   [[ ! -e "$live/storage/framework/down" && ! -e "$live/storage/framework/maintenance.php" ]] || die "The Panel is already offline."
-  [[ ! -e "$old" && ! -L "$old" ]] || die "Preserve and review $old before retrying."
   local version tool service admin
-  version=$(sed -nE "s/^[[:space:]]*'version'[[:space:]]*=>[[:space:]]*'([^']+)'.*/\1/p" "$live/config/app.php")
-  [[ "$version" == "$V1_REQUIRED" ]] || die "Found ${version:-unknown}. Update to official V1 $V1_REQUIRED first."
+  version=$(panel_version "$live")
+  if [[ "$mode" == update ]]; then
+    [[ "$version" == "$panel_current" && "$version" == 2.* ]] || die "Panel version changed or is outside 2.x."
+  else
+    [[ ! -e "$old" && ! -L "$old" ]] || die "Preserve and review $old before retrying."
+    [[ "$version" == "$V1_REQUIRED" ]] || die "Found ${version:-unknown}. Update to official V1 $V1_REQUIRED first."
+  fi
   for tool in php composer nginx systemctl runuser mariadb mariadb-dump curl sha256sum tar gzip; do
     command -v "$tool" >/dev/null || die "Missing $tool."
   done
@@ -78,9 +87,14 @@ preflight() {
   [[ -f "$site" && ! -L "$site" && -L "$enabled" && "$site" -ef "$enabled" ]] ||
     die "No matching enabled NGINX site at $site."
   grep -Fq "unix:/run/php/$fpm.sock;" "$site" || die "Check the PHP-FPM socket and CLI version."
-  render_site "$site" >/dev/null || die "Custom or pre-existing assets route. Review the NGINX site manually."
+  if [[ "$mode" == update ]]; then
+    grep -Eq '^[[:space:]]*location[[:space:]]+\^~[[:space:]]+/assets/' "$site" ||
+      die "Verify the V2 NGINX assets route first."
+  else
+    render_site "$site" >/dev/null || die "Custom or pre-existing assets route. Review the NGINX site manually."
+  fi
   nginx -t
-  identity=$(database_identity "$live") || die "Check V1 .env, APP_KEY and local, unprefixed MySQL connection."
+  identity=$(database_identity "$live") || die "Check Panel .env, APP_KEY and local, unprefixed MySQL connection."
   db=${identity%% *}
   [[ "$db" =~ ^[a-zA-Z0-9_]{1,64}$ ]] || die "Unsupported database name."
   admin=$(mariadb --protocol=socket -u root -N -B "$db" -e \
@@ -88,8 +102,20 @@ preflight() {
     die "Local root access to the Panel database is required."
   [[ "$identity" == "$db ${admin%%$'\n'*}" && "${admin##*$'\n'}" =~ ^[1-9][0-9]*$ ]] ||
     die "The backup and application connections do not match or there are no migrations."
-  output "V1 $version at $live | PHP $php_version | local database $db | target $PTERODACTYL_PANEL_VERSION"
+  output "Panel $version at $live | PHP $php_version | local database $db | target ${panel_target:-$PTERODACTYL_PANEL_VERSION}"
   df -h "$live" "$backup_root"
+}
+
+snapshot_panel() {
+  phase=backup
+  artisan "$live" down
+  systemctl stop pteroq
+  install -m 0600 "$live/.env" "$backup/panel.env"
+  mariadb-dump --protocol=socket -u root --single-transaction --routines --triggers "$db" > "$backup/panel.sql"
+  grep -q '^CREATE TABLE .*migrations' "$backup/panel.sql" || die "Invalid database dump."
+  tar -czf "$backup/panel.tar.gz" -C "$live" .
+  tar -tzf "$backup/panel.tar.gz" >/dev/null
+  (cd "$backup" && sha256sum panel.env panel.sql panel.tar.gz nginx.conf > SHA256SUMS && sha256sum -c SHA256SUMS)
 }
 
 on_exit() {
@@ -103,7 +129,7 @@ on_exit() {
         cp -p "$backup/nginx.conf" "$site" && nginx -t && systemctl reload nginx ||
           echo "Check NGINX manually." >&2
       fi
-      artisan "$live" up && systemctl start pteroq || echo "Check V1 and pteroq manually." >&2
+      artisan "$live" up && systemctl start pteroq || echo "Check the Panel and pteroq manually." >&2
     elif [[ "$phase" == migration || "$phase" == switch ]]; then
       systemctl stop pteroq
       echo "Database changes may have started. Keep the Panel offline. Follow RECOVERY.md in $backup before serving traffic." >&2
@@ -144,16 +170,8 @@ upgrade() {
   cmp -s "$live/.env" "$stage/.env" || die "Environment changed during staging."
   cmp -s "$site" "$backup/nginx.conf" || die "NGINX site changed during staging."
 
-  phase=backup
-  artisan "$live" down
-  systemctl stop pteroq
-  install -m 0600 "$live/.env" "$backup/panel.env"
+  snapshot_panel
   cmp -s "$backup/panel.env" "$stage/.env" || die "Environment changed during backup."
-  mariadb-dump --protocol=socket -u root --single-transaction --routines --triggers "$db" > "$backup/panel.sql"
-  grep -q '^CREATE TABLE .*migrations' "$backup/panel.sql" || die "Invalid database dump."
-  tar -czf "$backup/panel.tar.gz" -C "$live" .
-  tar -tzf "$backup/panel.tar.gz" >/dev/null
-  (cd "$backup" && sha256sum panel.env panel.sql panel.tar.gz nginx.conf > SHA256SUMS && sha256sum -c SHA256SUMS)
   site_changed=yes
   install -m 0644 "$backup/nginx-v2.conf" "$site"
   nginx -t
@@ -176,14 +194,18 @@ upgrade() {
   success "Panel upgraded. Verify login, nodes, schedules, billing and egg tags. Retain $old and $backup."
 }
 
-main() {
-  # shellcheck source=lib/lib.sh
-  source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)/lib/lib.sh"
+panel_paths() {
   live=/var/www/pterodactyl
   old=/var/www/pterodactyl-1.x
   site=/etc/nginx/sites-available/pterodactyl.conf
   enabled=/etc/nginx/sites-enabled/pterodactyl.conf
   backup_root=/root
+}
+
+main() {
+  # shellcheck source=lib/lib.sh
+  source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)/lib/lib.sh"
+  panel_paths
   preflight
   case "${1:-}" in
     check) success "Preflight passed. Check disk space, integrations and snapshot recovery separately." ;;
