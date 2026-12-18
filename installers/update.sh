@@ -6,10 +6,16 @@ set -eo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/upgrade.sh"
 
 wings_version() {
-  local result
-  result=$("$1" version) || return 1
-  [[ "${result%%$'\n'*}" =~ ^wings[[:space:]]+v?([0-9]+\.[0-9]+\.[0-9]+)$ ]] || return 1
-  echo "${BASH_REMATCH[1]}"
+  local result line
+  # Official builds can embed v1.x.y while the CLI adds another literal v.
+  result=$("$1" version 2>&1) || return 1
+  while IFS= read -r line; do
+    if [[ "$line" =~ ^[[:space:]]*[Ww]ings[[:space:]]+v{0,2}([0-9]+\.[0-9]+\.[0-9]+)[[:space:]]*$ ]]; then
+      echo "${BASH_REMATCH[1]}"
+      return 0
+    fi
+  done <<< "$result"
+  return 1
 }
 
 plan_component() {
@@ -31,12 +37,16 @@ plan_component() {
       major=1
       if [[ ! -e "$binary" ]]; then output "Wings is absent on this host."; return 0; fi
       [[ -f "$binary" && ! -L "$binary" && -x "$binary" ]] || die "Expected a regular Wings executable."
-      current=$(wings_version "$binary") || die "Cannot identify a stable Wings version."
+      if ! current=$(wings_version "$binary"); then
+        warning "Unable to read a stable Wings version. Check the output of '$binary version'."
+        [[ "$action" == updates ]] || die "No update started."
+        return 0
+      fi
       ;;
   esac
   [[ "$current" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "${current%%.*}" == "$major" ]] ||
     die "Unsupported $label version. Only stable $major.x builds are eligible."
-  info=$(python3 -I "$INSTALLER_DIR/lib/latest.py" "$component" "$ARCH") ||
+  info=$(latest_release "$component") ||
     die "Release check failed. No update started."
   read -r target digest <<< "$info"
   [[ "$target" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "${target%%.*}" == "$major" && "$digest" =~ ^[0-9a-f]{64}$ ]] ||
@@ -165,7 +175,6 @@ run_updates() {
   local action=$1 answer
   panel_target=
   wings_target=
-  command -v python3 >/dev/null || die "Install Python 3 to check GitHub releases."
   case "$action" in
     updates|update-both) plan_component panel; plan_component wings ;;
     update-panel) plan_component panel ;;
@@ -189,13 +198,11 @@ run_updates() {
   trap 'rm -rf -- "$work"' EXIT
   # Verify every selected asset before interrupting either service.
   if [[ -n "$panel_target" ]]; then
-    download_verified "https://github.com/pterodactyl/panel/releases/download/v$panel_target/panel.tar.gz" \
-      "$panel_digest" "$work/panel.tar.gz"
+    download_asset panel "$panel_target" "$panel_digest" "$work/panel.tar.gz"
     tar -tzf "$work/panel.tar.gz" >/dev/null
   fi
   if [[ -n "$wings_target" ]]; then
-    download_verified "https://github.com/pterodactyl/wings/releases/download/v$wings_target/wings_linux_$ARCH" \
-      "$wings_digest" "$work/wings"
+    download_asset wings "$wings_target" "$wings_digest" "$work/wings"
   fi
   if [[ -n "$panel_target" ]]; then apply_panel; fi
   if [[ -n "$wings_target" ]]; then apply_wings; fi

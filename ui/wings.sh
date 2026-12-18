@@ -109,6 +109,7 @@ main() {
     exit 1
   fi
 
+  select_fresh_release wings "${1:-}"
   welcome "wings"
 
   check_virt
@@ -187,7 +188,7 @@ main() {
 
   read -r CONFIRM
   if is_yes "$CONFIRM"; then
-    run_installer "wings"
+    run_installer "wings" "$fresh_version $fresh_digest"
   else
     error "Installation aborted."
     exit 1
@@ -220,5 +221,5 @@ function goodbye {
 }
 
 # run script
-main
+main "$@"
 goodbye

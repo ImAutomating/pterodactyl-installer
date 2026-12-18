@@ -119,9 +119,9 @@ welcome() {
   output ""
   output "Running $OS version $OS_VER."
   if [ "$1" == "panel" ]; then
-    output "Selected pterodactyl/panel is $PTERODACTYL_PANEL_VERSION"
+    output "Selected Panel v$fresh_version"
   elif [ "$1" == "wings" ]; then
-    output "Selected pterodactyl/wings is $PTERODACTYL_WINGS_VERSION"
+    output "Selected Wings v$fresh_version ($ARCH)"
   fi
   print_brake 70
 }
@@ -129,11 +129,11 @@ welcome() {
 # ---------------- Lib functions --------------- #
 
 run_installer() {
-  bash -eo pipefail "$INSTALLER_DIR/installers/$1.sh"
+  bash -eo pipefail "$INSTALLER_DIR/installers/$1.sh" "${@:2}"
 }
 
 run_ui() {
-  bash -eo pipefail "$INSTALLER_DIR/ui/$1.sh"
+  bash -eo pipefail "$INSTALLER_DIR/ui/$1.sh" "${@:2}"
 }
 
 array_contains_element() {

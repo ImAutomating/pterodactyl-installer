@@ -78,6 +78,12 @@ action=update-both
 response=Yes
 case "$scenario" in
   check-only) action=updates ;;
+  double-v)
+    sed -i 's/wings v/wings vv/' "$binary" "$FIXTURE/wings"
+    echo 'echo "Copyright © 2018 - 2026 Dane Everitt & Contributors"' >> "$binary"
+    ;;
+  unknown-wings) action=updates; sed -i 's/1.13.5/develop/' "$binary" ;;
+  preview-wings) sed -i 's/1.13.5/1.13.5-rc.1/' "$binary" ;;
   cancel) response= ;;
   up-to-date) sed -i 's/2.0.9/2.0.10/' "$live/config/app.php"; cp "$FIXTURE/wings" "$binary" ;;
   newer) sed -i 's/2.0.9/2.1.0/' "$live/config/app.php"; sed -i 's/1.13.5/1.14.0/' "$binary" ;;

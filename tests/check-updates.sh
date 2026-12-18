@@ -2,7 +2,7 @@
 set -eo pipefail
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-for scenario in check-only up-to-date newer missing cancel v1 beta bad-digest no-hash invalid-api \
+for scenario in double-v unknown-wings preview-wings check-only up-to-date newer missing cancel v1 beta bad-digest no-hash invalid-api \
   bad-panel composer-failure migration-failure wings-failure wings-only panel-only combined pagination; do
   d=$tmp/$scenario
   mkdir "$d"
@@ -10,16 +10,17 @@ for scenario in check-only up-to-date newer missing cancel v1 beta bad-digest no
   status=0
   bash tests/update.sh "$scenario" "$d" > "$d/log" 2>&1 || status=$?
   case "$scenario" in
-    v1|beta|bad-digest|no-hash|invalid-api|bad-panel|composer-failure|migration-failure|wings-failure)
+    preview-wings|v1|beta|bad-digest|no-hash|invalid-api|bad-panel|composer-failure|migration-failure|wings-failure)
       (( status != 0 )) ;;
     *) (( status == 0 )) ;;
   esac
   if compgen -G "$d/backups/automating-download.*" >/dev/null; then exit 1; fi
   case "$scenario" in
-    check-only|up-to-date|newer|missing|cancel|v1|beta|bad-digest|no-hash|invalid-api)
+    unknown-wings|preview-wings|check-only|up-to-date|newer|missing|cancel|v1|beta|bad-digest|no-hash|invalid-api)
       [[ -z "$(ls -A "$d/backups")" ]]
       if [[ -s "$d/events" ]] && grep -Eq '^(stop|start|restart) ' "$d/events"; then exit 1; fi
       case "$scenario" in
+        unknown-wings|preview-wings) grep -q 'Unable to read a stable Wings version' "$d/log" ;;
         check-only) grep -q 'Panel installed 2.0.9' "$d/log"; grep -q 'Wings installed 1.13.5' "$d/log"; [[ ! -e "$d/events" ]] ;;
         bad-digest) grep -q 'verification failed' "$d/log" ;;
         no-hash) grep -q 'SHA-256' "$d/log" ;;

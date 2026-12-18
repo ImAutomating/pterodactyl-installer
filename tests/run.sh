@@ -10,7 +10,7 @@ cp dist/pterodactyl.sh "$tmp/standalone.sh"
 bash scripts/build.sh
 cmp "$tmp/standalone.sh" dist/pterodactyl.sh
 (cd dist && sha256sum -c pterodactyl.sh.sha256)
-(cd "$tmp" && bash standalone.sh --version) | grep -F 'Panel v2.0.0'
+(cd "$tmp" && bash standalone.sh --version) | grep -F 'latest stable Panel 2.x and Wings 1.x'
 if bash "$tmp/standalone.sh" invalid >/dev/null 2>&1; then fail "Unknown action"; fi
 if grep -Eq 'pterodactyl-installer[.]se|/tmp/lib[.]sh|2[.]0-develop|raw[.]githubusercontent[.]com' dist/pterodactyl.sh; then fail "Remote modules"; fi
 bash tests/launcher.sh
@@ -21,8 +21,8 @@ source lib/releases.sh
   curl() { printf 'sample' > "${@: -2:1}"; }
   digest=$(printf 'sample' | sha256sum | cut -d' ' -f1)
   download_verified test "$digest" "$tmp/data"
-  if download_verified test "$PANEL_SHA256" "$tmp/data" 2>/dev/null; then fail "Bad digest"; fi
-  if download_wings x86 "$tmp/data"; then fail "CPU validation"; fi
+  if download_verified test "$MIGRATION_PANEL_SHA256" "$tmp/data" 2>/dev/null; then fail "Bad digest"; fi
+  if ARCH=x86 download_asset wings 1.13.6 "$digest" "$tmp/data"; then fail "CPU validation"; fi
 )
 source installers/upgrade.sh
 for site in configs/nginx*.conf; do

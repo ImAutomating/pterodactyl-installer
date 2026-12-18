@@ -102,7 +102,7 @@ preflight() {
     die "Local root access to the Panel database is required."
   [[ "$identity" == "$db ${admin%%$'\n'*}" && "${admin##*$'\n'}" =~ ^[1-9][0-9]*$ ]] ||
     die "The backup and application connections do not match or there are no migrations."
-  output "Panel $version at $live | PHP $php_version | local database $db | target ${panel_target:-$PTERODACTYL_PANEL_VERSION}"
+  output "Panel $version at $live | PHP $php_version | local database $db | target ${panel_target:-$MIGRATION_PANEL_VERSION}"
   df -h "$live" "$backup_root"
 }
 

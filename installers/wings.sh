@@ -124,15 +124,8 @@ dep_install() {
 }
 
 ptdl_dl() {
-  echo "* Downloading Pterodactyl Wings.. "
-
   mkdir -p /etc/pterodactyl
-  local binary
-  binary=$(mktemp)
-  download_wings "$ARCH" "$binary"
-  install -m 0755 "$binary" /usr/local/bin/wings
-  rm -f "$binary"
-
+  install -m 0755 "$fresh_file" /usr/local/bin/wings
   success "Pterodactyl Wings downloaded successfully"
 }
 
@@ -229,4 +222,5 @@ perform_install() {
 
 # ---------------- Installation ---------------- #
 
+fetch_fresh_asset wings "${1:-}"
 perform_install

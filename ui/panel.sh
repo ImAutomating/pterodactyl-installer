@@ -114,6 +114,7 @@ main() {
     exit 1
   fi
 
+  select_fresh_release panel "${1:-}"
   welcome "panel"
 
   check_os_x86_64
@@ -216,7 +217,7 @@ main() {
   echo -e -n "\n* Initial configuration completed. Continue with installation? (y/N): "
   read -r CONFIRM
   if is_yes "$CONFIRM"; then
-    run_installer "panel"
+    run_installer "panel" "$fresh_version $fresh_digest"
     load_install_settings
   else
     error "Installation aborted."
@@ -226,7 +227,7 @@ main() {
 
 summary() {
   print_brake 62
-  output "Pterodactyl panel $PTERODACTYL_PANEL_VERSION with nginx on $OS"
+  output "Pterodactyl Panel v$fresh_version with nginx on $OS"
   output "Database name: $MYSQL_DB"
   output "Database user: $MYSQL_USER"
   output "Database password: (censored)"
@@ -265,5 +266,5 @@ goodbye() {
 }
 
 # run script
-main
+main "$@"
 goodbye

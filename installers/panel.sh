@@ -107,11 +107,11 @@ install_composer() {
 }
 
 ptdl_dl() {
-  output "Downloading pterodactyl panel files .. "
+  output "Extracting verified Panel files..."
   mkdir -p /var/www
   mkdir /var/www/pterodactyl
   cd /var/www/pterodactyl || exit
-  unpack_panel
+  extract_panel "$fresh_file"
   chmod -R 755 storage/* bootstrap/cache/
 
   install -m 0600 .env.example .env
@@ -478,4 +478,5 @@ perform_install() {
 
 # ------------------- Install ------------------ #
 
+fetch_fresh_asset panel "${1:-}"
 perform_install

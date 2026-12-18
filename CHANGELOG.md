@@ -2,6 +2,11 @@
 
 This project follows the [semantic versioning](https://semver.org) convention. Changelog points should be divided into fixed, changed, or added.
 
+## Automating v2.0.0-rc.6 (2026-12-18)
+
+- Select the latest stable Panel 2.x and Wings 1.x releases for fresh installs. Verify the selected assets before installing dependencies. Keep the V1 migration on its reviewed target.
+- Recognise Wings version output with one or two v prefixes. Keep an unknown version visible as a warning during checks and block updates when the target cannot be identified.
+
 ## Automating v2.0.0-rc.5 (2026-12-18)
 
 - Check for stable Panel 2.x and Wings 1.x updates. Show versions and confirm before applying any change.

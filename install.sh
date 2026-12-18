@@ -34,7 +34,7 @@ dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 source "$dir/lib/releases.sh"
 usage() {
   echo "Automating $SCRIPT_RELEASE  |  https://automating.pw/pterodactyl.sh"
-  echo "Unofficial installer for Panel $PTERODACTYL_PANEL_VERSION and Wings $PTERODACTYL_WINGS_VERSION"
+  echo "Fresh installs use the latest stable Panel 2.x and Wings 1.x releases."
   echo "Usage: bash pterodactyl.sh [panel|wings|both|check|upgrade|updates|update-panel|update-wings|update-both|uninstall|--version|--help]"
   echo "Run without arguments for a menu. Check inspects a native V1 install without upgrading."
 }
@@ -51,8 +51,8 @@ unset INSTALL_SETTINGS
 action="${1:-}"
 if [[ -z "$action" ]]; then
   welcome ""
-  options=("Fresh Panel $PTERODACTYL_PANEL_VERSION" "Fresh Wings $PTERODACTYL_WINGS_VERSION" "Fresh Panel and Wings" \
-    "Check V1 upgrade readiness" "Upgrade Panel $V1_REQUIRED to $PTERODACTYL_PANEL_VERSION" \
+  options=("Fresh Panel (latest stable 2.x)" "Fresh Wings (latest stable 1.x)" "Fresh Panel and Wings (latest stable)" \
+    "Check V1 upgrade readiness" "Upgrade Panel $V1_REQUIRED to $MIGRATION_PANEL_VERSION" \
     "Check for updates" "Update Panel" "Update Wings" "Update Panel and Wings" "Uninstall (destructive)" "Quit")
   actions=(panel wings both check upgrade updates update-panel update-wings update-both uninstall quit)
   for index in "${!options[@]}"; do output "[$index] ${options[index]}"; done
@@ -68,12 +68,19 @@ case "$action" in
   check|upgrade) bash "$dir/installers/upgrade.sh" "$action" ;;
   updates|update-panel|update-wings|update-both) bash "$dir/installers/update.sh" "$action" ;;
   both)
+    # Resolve both before making any changes, even if the Wings install runs later.
+    select_fresh_release panel
+    panel_release="$fresh_version $fresh_digest"
+    output "Selected Panel v$fresh_version"
+    select_fresh_release wings
+    wings_release="$fresh_version $fresh_digest"
+    output "Selected Wings v$fresh_version ($ARCH)"
     INSTALL_SETTINGS=$(mktemp)
     export INSTALL_SETTINGS
     trap 'rm -f "$INSTALL_SETTINGS"' EXIT
-    run_ui panel
+    run_ui panel "$panel_release"
     read -rp "* Panel installed. Proceed with Wings? (y/N) " answer
-    if is_yes "$answer"; then run_ui wings; fi
+    if is_yes "$answer"; then run_ui wings "$wings_release"; fi
     ;;
   *) run_ui "$action" ;;
 esac
