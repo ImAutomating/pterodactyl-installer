@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Build a readable, self-contained download for https://automating.pw/pterodactyl.sh
+# Build both the standalone installer and the one-time cPanel launcher.
 set -euo pipefail
 export LC_ALL=C
 cd "$(dirname "$0")/.."
@@ -34,3 +34,7 @@ bash -n "$tmp"
 chmod 0644 "$tmp"
 mv "$tmp" "$out/pterodactyl.sh"
 (cd "$out" && sha256sum pterodactyl.sh > pterodactyl.sh.sha256)
+
+mkdir -p "$out/cpanel"
+install -m 0644 cpanel/pterodactyl.sh "$out/cpanel/pterodactyl.sh"
+(cd "$out/cpanel" && sha256sum pterodactyl.sh > pterodactyl.sh.sha256)

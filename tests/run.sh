@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 fail() { echo "FAILED $*" >&2; exit 1; }
-for file in install.sh {installers,lib,ui,scripts,tests}/*.sh; do bash -n "$file"; done
+for file in install.sh {cpanel,installers,lib,ui,scripts,tests}/*.sh; do bash -n "$file"; done
 bash scripts/build.sh
 cp dist/pterodactyl.sh "$tmp/standalone.sh"
 bash scripts/build.sh
@@ -13,6 +13,7 @@ cmp "$tmp/standalone.sh" dist/pterodactyl.sh
 (cd "$tmp" && bash standalone.sh --version) | grep -F 'Panel v2.0.0'
 if bash "$tmp/standalone.sh" invalid >/dev/null 2>&1; then fail "Unknown action"; fi
 if grep -Eq 'pterodactyl-installer[.]se|/tmp/lib[.]sh|2[.]0-develop|raw[.]githubusercontent[.]com' dist/pterodactyl.sh; then fail "Remote modules"; fi
+bash tests/launcher.sh
 bash tests/menu.sh
 source lib/releases.sh
 (

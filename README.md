@@ -37,21 +37,38 @@ This path expects a standard native Ubuntu/Debian installation at `/var/www/pter
 
 If a failure occurs before migration, the script attempts to bring V1 back online after maintenance begins. Once migration starts, **no database rollback is attempted**. Use [the recovery guide](docs/RECOVERY.md), also copied into each backup. A local archive alone cannot protect against disk loss.
 
-## Publishing on automating.pw
+## One-time cPanel setup
 
-Run `bash scripts/release.sh` from a reviewed checkout to test and build the two static files. The distribution embeds the scripts, templates, recovery instructions and licence as readable text. It requires no separate installer server, shared temporary library or external IP lookup. Package managers, Composer and official software downloads still require internet access. Pinned Panel and Wings assets and their SHA-256 digests are in [lib/releases.sh](lib/releases.sh). Review these pins before each release.
+The file at `https://automating.pw/pterodactyl.sh` is a small static launcher. At each invocation **the target server** downloads one snapshot of [release-v2](https://github.com/ImAutomating/pterodactyl-installer/tree/release-v2) over HTTPS, checks the archive and required shell scripts, then runs that snapshot from a temporary directory. A later publication cannot change the files in a running session. There is no scheduled updater and no GitHub token on the website.
 
-In cPanel, open **Domains**, find **automating.pw** and open its document root in File Manager. Upload just `dist/pterodactyl.sh` and `dist/pterodactyl.sh.sha256` as static files with permissions 0644. Check existing filenames before replacing them. Keep the website index, rewrite rules and DNS unchanged. Never execute the installer on the cPanel hosting account.
-
-From a separate machine, verify the public download against the checksum from your reviewed build. Do this before posting the link.
+1. Run `bash scripts/release.sh` locally to build and test. In cPanel open the document root for **automating.pw** and replace the two old files with **only the files inside `dist/cpanel/`**. Use permissions 0644. Leave the rest of the website intact. The larger `dist/pterodactyl.sh` is the standalone build for offline inspection and pinned runs.
+2. If the previous files were cached, purge those two URLs. From the reviewed checkout on a separate machine, compare the public launcher with the locally built checksum and check the installer version.
 
 ```bash
 curl -fsS --proto '=https' https://automating.pw/pterodactyl.sh -o pterodactyl.sh
-sha256sum -c dist/pterodactyl.sh.sha256
+sha256sum -c dist/cpanel/pterodactyl.sh.sha256
 bash pterodactyl.sh --version
 ```
 
-Publish the matching SHA-256 independently with the release. Once verified, run `sudo bash pterodactyl.sh` on the intended server. Keep the matching source revision available with the release.
+3. With the expected V2 version displayed, the existing command works in a Bash root shell on the intended Linux host. Never run this on the cPanel hosting account.
+
+```bash
+bash <(curl -fsSL https://automating.pw/pterodactyl.sh)
+```
+
+The server needs Bash, curl, GNU tar, gzip, find, coreutils and HTTPS access to GitHub and its archive host. A download failure stops the launcher. The cPanel checksum covers only the launcher. The installer source is trusted via HTTPS and control of the GitHub release branch. Anyone able to change that branch or the hosted script can change code executed as root. Restrict write access and protect the branch against force pushes. Use the standalone build from a reviewed commit when you need a fixed version.
+
+## Publishing subsequent versions
+
+Keep work in progress on `automating-v2` or another development branch. The launcher follows only `release-v2`. To publish a tested update, advance that branch to the reviewed commit on GitHub. This can also be done from a clean Git checkout with push access.
+
+```bash
+bash scripts/release.sh --publish
+```
+
+The command tests an archive of the exact local HEAD and makes a normal fast-forward push to `ImAutomating/pterodactyl-installer`. A failed test or divergent branch stops publication. The command without `--publish` stays local. To roll back, revert the faulty changes in a new commit and publish that revision. The next run fetches the published update. Only a change to the launcher itself requires another cPanel upload.
+
+The installer still pins the official Panel and Wings assets and verifies their SHA-256 digests in [lib/releases.sh](lib/releases.sh). Changing the installer does not automatically upgrade any installed Panel or Wings.
 
 ## Credits and licence
 

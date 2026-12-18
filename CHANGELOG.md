@@ -2,6 +2,11 @@
 
 This project follows the [semantic versioning](https://semver.org) convention. Changelog points should be divided into fixed, changed, or added.
 
+## Automating v2.0.0-rc.4 (2026-12-18)
+
+- Ship a one-time cPanel launcher that downloads the current release-v2 snapshot on each run.
+- Add an explicit, tested publication command and keep the self-contained installer available.
+
 ## Automating v2.0.0-rc.3 (2026-12-18)
 
 - Accept `yes` and `y` in any capitalisation to confirm a Panel upgrade. Pressing Enter still cancels.
