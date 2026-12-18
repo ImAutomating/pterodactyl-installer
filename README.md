@@ -36,4 +36,6 @@ Opening the menu does not install or update anything. Choose **5** to check the 
 
 ## Credits and licence
 
-Based on [pterodactyl-installer](https://github.com/pterodactyl-installer/pterodactyl-installer), copyright © 2018–2026 Vilhelm Prytz and contributors. Modified by ImAutomating. Distributed under [GPL v3 or later](LICENSE).
+V2 modifications © 2026 [Automating](https://automating.pw).
+
+Original [pterodactyl-installer](https://github.com/pterodactyl-installer/pterodactyl-installer) © 2018–2026 Vilhelm Prytz and contributors. Distributed under [GPL v3 or later](LICENSE).
