@@ -1,6 +1,6 @@
 [![Automating — Pterodactyl Installer](wiki/automating.svg)](https://automating.pw)
 
-**[Installer wiki](wiki/Home.md)** · [Requirements](wiki/Requirements.md) · [Upgrade from V1](wiki/Upgrade-from-V1.md) · [Recovery](wiki/Recovery.md) · [Support](wiki/Support.md)
+**[Installer wiki](https://github.com/ImAutomating/pterodactyl-installer/wiki)** · [Requirements](https://github.com/ImAutomating/pterodactyl-installer/wiki/Requirements) · [Upgrade from V1](https://github.com/ImAutomating/pterodactyl-installer/wiki/Upgrade-from-V1) · [Recovery](https://github.com/ImAutomating/pterodactyl-installer/wiki/Recovery) · [Support](https://github.com/ImAutomating/pterodactyl-installer/wiki/Support)
 
 Install Panel 2.x and Wings 1.x on a new Linux server, migrate an existing Panel from 1.15.3, or check for stable updates from one interactive menu.
 
@@ -19,12 +19,12 @@ Opening the menu makes no installation changes. Choose **5** to check this host,
 
 | What do you want to do? | Menu |
 | --- | --- |
-| [Install Panel](wiki/Install-Panel.md), [Wings](wiki/Install-Wings.md) or both | **0** Panel · **1** Wings · **2** Both |
-| [Migrate Panel 1.15.3 to 2.0.0](wiki/Upgrade-from-V1.md) | **3** Check readiness · **4** Upgrade |
-| [Check and apply stable updates](wiki/Updates.md) | **5** Check · **6** Panel · **7** Wings · **8** Both |
-| [Remove components and their data](wiki/Uninstall.md) | **9** Uninstall |
+| [Install Panel](https://github.com/ImAutomating/pterodactyl-installer/wiki/Install-Panel), [Wings](https://github.com/ImAutomating/pterodactyl-installer/wiki/Install-Wings) or both | **0** Panel · **1** Wings · **2** Both |
+| [Migrate Panel 1.15.3 to 2.0.0](https://github.com/ImAutomating/pterodactyl-installer/wiki/Upgrade-from-V1) | **3** Check readiness · **4** Upgrade |
+| [Check and apply stable updates](https://github.com/ImAutomating/pterodactyl-installer/wiki/Updates) | **5** Check · **6** Panel · **7** Wings · **8** Both |
+| [Remove components and their data](https://github.com/ImAutomating/pterodactyl-installer/wiki/Uninstall) | **9** Uninstall |
 
-Fresh installs and updates use stable releases within each supported major version. Each remote Wings node needs its own update check. Read the [release notes](wiki/Changelog.md) before scheduling maintenance.
+Fresh installs and updates use stable releases within each supported major version. Each remote Wings node needs its own update check. Read the [release notes](https://github.com/ImAutomating/pterodactyl-installer/wiki/Changelog) before scheduling maintenance.
 
 ## Credits and licence
 
