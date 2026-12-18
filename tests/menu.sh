@@ -3,7 +3,7 @@
 set -eo pipefail
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
-cp -r install.sh configs ui lib "$dir"
+cp -R install.sh configs ui lib "$dir"
 fixture=$PWD/tests/fresh-fixture.sh
 cd "$dir"
 # shellcheck source=tests/fresh-fixture.sh
@@ -28,7 +28,9 @@ for view in menu.out version.out; do
   grep -Fq 'Original installer © 2018–2026 Vilhelm Prytz and contributors' "$view"
 done
 echo 'PASS installer credits'
-printf '%s\n' 'echo "$1" > chosen' > installers/update.sh
+cat > installers/update.sh <<'STUB'
+echo "$1" > chosen
+STUB
 choices=(updates update-panel update-wings update-both)
 for i in 0 1 2 3; do
   bash install.sh <<< "$((5+i))" >/dev/null
@@ -64,7 +66,7 @@ y" > combined.out
 [[ "$(cat calls)" == $'panel\nwings' ]]
 [[ "$(wc -l < requests)" == 4 ]]
 grep -q 'wings_linux_amd64' requests
-sed -n '2p' requests | grep -q 'api.github.com/repos/pterodactyl/wings'
+[[ "$(sed -n '2p' requests)" == *"api.github.com/repos/pterodactyl/wings"* ]]
 echo 'PASS combined lookup before installation and no repeated requests'
 : > calls
 : > requests

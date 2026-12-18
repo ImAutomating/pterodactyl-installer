@@ -66,7 +66,7 @@ preflight() {
   local version tool service admin
   version=$(panel_version "$live")
   if [[ "$mode" == update ]]; then
-    [[ "$version" == "$panel_current" && "$version" == 2.* ]] || die "Panel version changed or is outside 2.x."
+    [[ "$version" == "${panel_current:?Missing detected Panel version}" && "$version" == 2.* ]] || die "Panel version changed or is outside 2.x."
   else
     [[ ! -e "$old" && ! -L "$old" ]] || die "Preserve and review $old before retrying."
     [[ "$version" == "$V1_REQUIRED" ]] || die "Found ${version:-unknown}. Update to official V1 $V1_REQUIRED first."

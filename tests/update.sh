@@ -4,6 +4,7 @@
 set -eo pipefail
 source installers/update.sh
 source lib/releases.sh
+# shellcheck source=/dev/null
 source <(sed -n '/^is_yes() {$/,/^}$/p' lib/lib.sh)
 scenario=$1
 export FIXTURE=${2:?Missing simulation directory}

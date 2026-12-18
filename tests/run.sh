@@ -18,6 +18,8 @@ bash tests/menu.sh
 (cd "$tmp" && bash standalone.sh --test-updates)
 source lib/releases.sh
 (
+  # download_verified uses this local curl replacement.
+  # shellcheck disable=SC2329
   curl() { printf 'sample' > "${@: -2:1}"; }
   digest=$(printf 'sample' | sha256sum | cut -d' ' -f1)
   download_verified test "$digest" "$tmp/data"

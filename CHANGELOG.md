@@ -2,6 +2,11 @@
 
 This project follows the [semantic versioning](https://semver.org) convention. Changelog points should be divided into fixed, changed, or added.
 
+## Automating v2.0.0-rc.8 (2026-12-18)
+
+- Prepare the first GitHub pre-release with a standalone installer and SHA-256 checksum.
+- Check shared shell modules together and tighten the menu tests and Panel version guard.
+
 ## Automating v2.0.0-rc.7 (2026-12-18)
 
 - Add an update simulation that uses temporary files and simulated services. It runs without root privileges.

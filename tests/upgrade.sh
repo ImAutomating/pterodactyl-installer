@@ -4,6 +4,7 @@ set -eo pipefail
 source installers/upgrade.sh
 source lib/releases.sh
 # Load the same confirmation helper without running the host and root checks.
+# shellcheck source=/dev/null
 source <(sed -n '/^is_yes() {$/,/^}$/p' lib/lib.sh)
 scenario=$1
 root=$2
