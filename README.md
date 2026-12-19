@@ -15,6 +15,8 @@ Review the [launcher](https://github.com/ImAutomating/pterodactyl-installer/blob
 bash <(curl -fsSL https://automating.pw/pterodactyl.sh)
 ```
 
+The launcher runs [assets/pteroinstaller.sh](assets/pteroinstaller.sh) from a complete release archive. Keep its sibling directories together. The root `install.sh` forwards older launchers to the same script.
+
 Opening the menu makes no installation changes. Choose **5** to check this host, or **10** to quit.
 
 | What do you want to do? | Menu |

@@ -34,7 +34,10 @@ launch() {
     echo "Unexpected file type in the installer archive." >&2
     return 1
   fi
-  for file in install.sh lib/{lib,releases,verify-fqdn}.sh ui/{panel,wings,uninstall}.sh \
+  # Also support archives published before the move to assets/.
+  local entry=assets/pteroinstaller.sh
+  if [[ ! -e "$work/source/$entry" ]]; then entry=install.sh; fi
+  for file in "$entry" lib/{lib,releases,verify-fqdn}.sh ui/{panel,wings,uninstall}.sh \
     installers/{panel,wings,uninstall,upgrade}.sh; do
     if [[ ! -s "$work/source/$file" ]] || ! bash -n "$work/source/$file"; then
       echo "Missing or invalid V2 installer file $file." >&2
@@ -42,7 +45,7 @@ launch() {
     fi
   done
   # Preserve the caller's stdin for the menu and forward --version, check, etc.
-  bash "$work/source/install.sh" "$@"
+  bash "$work/source/$entry" "$@"
 }
 
 launch "$@"
