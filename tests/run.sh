@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 fail() { echo "FAILED $*" >&2; exit 1; }
-for file in install.sh {cpanel,installers,lib,ui,scripts,tests}/*.sh; do bash -n "$file"; done
+for file in install.sh assets/pteroinstaller.sh {cpanel,installers,lib,ui,scripts,tests}/*.sh; do bash -n "$file"; done
 bash scripts/build.sh
 cp dist/pterodactyl.sh "$tmp/standalone.sh"
 bash scripts/build.sh

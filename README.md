@@ -9,11 +9,13 @@ Install Panel 2.x and Wings 1.x on a new Linux server, migrate an existing Panel
 
 ## Open the installer
 
-Review the [launcher](https://github.com/ImAutomating/pterodactyl-installer/blob/release-v2/cpanel/pterodactyl.sh) and [V2 source](https://github.com/ImAutomating/pterodactyl-installer/tree/release-v2) first. Run this in a root Bash shell on the server you want to manage.
+Review the [launcher](https://github.com/ImAutomating/pterodactyl-installer/blob/master/cpanel/pterodactyl.sh) and [V2 source](https://github.com/ImAutomating/pterodactyl-installer/tree/master) first. Run this in a root Bash shell on the server you want to manage.
 
 ```bash
 bash <(curl -fsSL https://automating.pw/pterodactyl.sh)
 ```
+
+The launcher runs [assets/pteroinstaller.sh](assets/pteroinstaller.sh) from a complete release archive. Keep its sibling directories together. The root `install.sh` forwards older launchers to the same script.
 
 Opening the menu makes no installation changes. Choose **5** to check this host, or **10** to quit.
 
@@ -29,3 +31,11 @@ Fresh installs and updates use stable releases within each supported major versi
 ## Credits and licence
 
 V2 modifications © 2026 [Automating](https://automating.pw). Original [pterodactyl-installer](https://github.com/pterodactyl-installer/pterodactyl-installer) © 2018–2026 Vilhelm Prytz and contributors. Distributed under [GPL v3 or later](LICENSE). Independent of the official Pterodactyl project.
+
+## Support and contributions
+
+For help, open a ticket in [Automating Discord](https://discord.gg/automating). Follow the [support checklist](https://github.com/ImAutomating/pterodactyl-installer/wiki/Support) and remove secrets from logs.
+
+Work from `master` and run `bash scripts/release.sh` before opening a pull request. Include what changed and how you tested it. The standalone installer is built in `dist/`. The website serves `cpanel/pterodactyl.sh`, which downloads the current `master` archive.
+
+[GitHub Sponsors](https://github.com/sponsors/ImAutomating) · [Ko-fi](https://ko-fi.com/automating)

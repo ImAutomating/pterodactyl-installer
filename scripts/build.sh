@@ -20,9 +20,9 @@ trap 'rm -f "$tmp"' EXIT
 set -eo pipefail
 bundle=$(mktemp -d)
 trap 'rm -rf -- "$bundle"' EXIT
-mkdir -p "$bundle"/{configs,docs,installers,lib,tests,ui}
+mkdir -p "$bundle"/{assets,configs,docs,installers,lib,tests,ui}
 HEADER
-  for path in install.sh lib/*.sh lib/latest.py installers/{panel,upgrade,update,wings,uninstall}.sh ui/*.sh tests/{check-updates,update}.sh configs/* docs/RECOVERY.md docs/UPDATE-RECOVERY.md LICENSE; do
+  for path in assets/pteroinstaller.sh lib/*.sh lib/latest.py installers/{panel,upgrade,update,wings,uninstall}.sh ui/*.sh tests/{check-updates,update}.sh configs/* docs/RECOVERY.md docs/UPDATE-RECOVERY.md LICENSE; do
     [[ -f "$path" && ! -L "$path" && "$path" =~ ^[a-zA-Z0-9_./-]+$ ]]
     if grep -qxF AUTOMATING_FILE_END "$path"; then exit 1; fi
     printf "cat > \"\$bundle/%s\" <<'AUTOMATING_FILE_END'\n" "$path"
@@ -31,7 +31,7 @@ HEADER
     echo AUTOMATING_FILE_END
   done
   # shellcheck disable=SC2016
-  echo 'bash "$bundle/install.sh" "$@"'
+  echo 'bash "$bundle/assets/pteroinstaller.sh" "$@"'
 } > "$tmp"
 bash -n "$tmp"
 chmod 0644 "$tmp"

@@ -6,13 +6,13 @@ launcher=$PWD/dist/cpanel/pterodactyl.sh
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export FIXTURES=$tmp
-mkdir -p "$tmp/bin" "$tmp/source/pterodactyl-installer-release-v2"
-repo=$tmp/source/pterodactyl-installer-release-v2
-cp -R install.sh lib installers ui configs docs tests LICENSE "$repo/"
+mkdir -p "$tmp/bin" "$tmp/source/pterodactyl-installer-master"
+repo=$tmp/source/pterodactyl-installer-master
+cp -R assets install.sh lib installers ui configs docs tests LICENSE "$repo/"
 cat > "$tmp/bin/curl" <<'STUB'
 #!/usr/bin/env bash
 set -eu
-[[ "${!#}" == https://github.com/ImAutomating/pterodactyl-installer/archive/refs/heads/release-v2.tar.gz ]]
+[[ "${!#}" == https://github.com/ImAutomating/pterodactyl-installer/archive/refs/heads/master.tar.gz ]]
 while [[ $1 != -o ]]; do shift; done
 dirname "$2" > "$FIXTURES/workdir"
 [[ -f "$FIXTURES/archive" ]] || exit 22
@@ -20,7 +20,7 @@ cp "$FIXTURES/archive" "$2"
 STUB
 chmod +x "$tmp/bin/curl"
 export PATH="$tmp/bin:$PATH"
-pack() { tar -czf "$tmp/archive" -C "$tmp/source" pterodactyl-installer-release-v2; }
+pack() { tar -czf "$tmp/archive" -C "$tmp/source" pterodactyl-installer-master; }
 cleaned() { [[ ! -e "$(cat "$tmp/workdir")" ]]; }
 reject() {
   if bash "$launcher" --version > "$tmp/stdout" 2> "$tmp/stderr"; then
@@ -41,7 +41,15 @@ truncate -s -5 "$tmp/archive"
 reject 'truncated archive'
 pack
 bash <(cat "$launcher") --version > "$tmp/actual"
-bash install.sh --version > "$tmp/expected"
+bash assets/pteroinstaller.sh --version > "$tmp/expected"
+bash install.sh --version | cmp "$tmp/expected" -
+mv "$repo/assets" "$tmp/assets"
+printf '%s\n' 'echo legacy' > "$repo/install.sh"
+pack
+bash "$launcher" --version | grep -qx legacy
+mv "$tmp/assets" "$repo/assets"
+cp install.sh "$repo/"
+pack
 cmp "$tmp/expected" "$tmp/actual"
 cleaned
 echo 'PASS current release and --version'
@@ -55,7 +63,7 @@ pack
 bash "$launcher" --version | grep -F 'Automating test-next-release'
 cleaned
 echo 'PASS next release with unchanged launcher'
-cat > "$repo/install.sh" <<'STUB'
+cat > "$repo/assets/pteroinstaller.sh" <<'STUB'
 #!/usr/bin/env bash
 read -r response
 printf '%s/%s\n' "$1" "$response"

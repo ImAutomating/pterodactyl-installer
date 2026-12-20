@@ -24,5 +24,5 @@ trap 'rm -rf -- "$checkout"' EXIT
 git archive "$revision" | tar -xf - -C "$checkout"
 (cd "$checkout" && bash tests/run.sh)
 # A normal fast-forward push preserves concurrent releases. Never force this ref.
-git push https://github.com/ImAutomating/pterodactyl-installer.git "$revision:refs/heads/release-v2"
-echo "Published $revision to release-v2."
+git push https://github.com/ImAutomating/pterodactyl-installer.git "$revision:refs/heads/master"
+echo "Published $revision to master."

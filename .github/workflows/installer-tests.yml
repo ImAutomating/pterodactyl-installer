@@ -1,9 +1,9 @@
 name: Installer checks
 on:
   push:
-    branches: [automating-v2, release-v2]
+    branches: [master]
   pull_request:
-    branches: [release-v2]
+    branches: [master]
 permissions:
   contents: read
 jobs:
