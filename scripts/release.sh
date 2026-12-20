@@ -1,66 +1,28 @@
-#!/bin/bash
-
-set -e -o pipefail
-
-RELEASE=${1:-}
-DATE=$(date +%F)
-
-COLOR_RED='\033[0;31m'
-COLOR_NC='\033[0m'
-
-output() {
-  echo -e "* $1"
-}
-
-error() {
-  echo ""
-  echo -e "* ${COLOR_RED}ERROR${COLOR_NC}: $1" 1>&2
-  echo ""
-}
-
-if [[ ! "$RELEASE" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  error "Release must use the format vX.Y.Z"
-  exit 1
-fi
-
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Automating
+# Test locally by default. Publish an exact tested commit only on explicit request.
+set -euo pipefail
 cd "$(dirname "$0")/.."
-
-if ! git diff --cached --quiet; then
-  error "Commit or unstage existing staged changes before releasing."
+if [[ $# -eq 0 ]]; then
+  bash tests/run.sh
+  echo "Standalone build in dist/. The one-time cPanel launcher is in dist/cpanel/."
+  cat dist/cpanel/pterodactyl.sh.sha256
+  exit 0
+fi
+if [[ $# -ne 1 || $1 != --publish ]]; then
+  echo "Usage: bash scripts/release.sh [--publish]" >&2
+  exit 2
+fi
+if [[ -n "$(git status --porcelain)" ]]; then
+  echo "Commit or set aside local changes before publishing." >&2
   exit 1
 fi
-
-grep -qx '## next-release' CHANGELOG.md
-grep -q '^export SCRIPT_RELEASE=' install.sh
-grep -q '^export GITHUB_SOURCE=' install.sh
-
-output "Releasing $RELEASE on $DATE"
-
-sed -i "/^## next-release$/c\## $RELEASE (released on $DATE)" CHANGELOG.md
-
-# install.sh
-sed -i "s/^export SCRIPT_RELEASE=.*/export SCRIPT_RELEASE=\"$RELEASE\"/" install.sh
-sed -i "s/^export GITHUB_SOURCE=.*/export GITHUB_SOURCE=\"$RELEASE\"/" install.sh
-
-changelog=$(scripts/changelog_parse.py)
-
-output "Commit release"
-
-git add -- CHANGELOG.md install.sh
-git commit -S -m "Release $RELEASE"
-git push
-
-output "Release $RELEASE pushed"
-
-output "Create a new release with tag $RELEASE targeting the pushed release commit - https://github.com/pterodactyl-installer/pterodactyl-installer/releases/new"
-output ""
-
-cat <<EOF
-# $RELEASE
-
-Put a message here describing the release.
-
-## Changelog
-
-$changelog
-EOF
+revision=$(git rev-parse --verify HEAD)
+checkout=$(mktemp -d)
+trap 'rm -rf -- "$checkout"' EXIT
+git archive "$revision" | tar -xf - -C "$checkout"
+(cd "$checkout" && bash tests/run.sh)
+# A normal fast-forward push preserves concurrent releases. Never force this ref.
+git push https://github.com/ImAutomating/pterodactyl-installer.git "$revision:refs/heads/release-v2"
+echo "Published $revision to release-v2."

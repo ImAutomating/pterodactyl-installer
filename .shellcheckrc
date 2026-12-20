@@ -1,0 +1,2 @@
+# Follow the repository's explicit source directives so shared helpers are analysed.
+external-sources=true

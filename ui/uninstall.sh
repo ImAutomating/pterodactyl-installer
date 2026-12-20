@@ -1,11 +1,12 @@
 #!/bin/bash
 
-set -e
+set -eo pipefail
 
 ######################################################################################
 #                                                                                    #
 # Project 'pterodactyl-installer'                                                    #
 #                                                                                    #
+# Copyright (C) 2026 Automating (V2 modifications)                                   #
 # Copyright (C) 2018 - 2026, Vilhelm Prytz, <vilhelm@prytznet.se>                    #
 #                                                                                    #
 #   This program is free software: you can redistribute it and/or modify             #
@@ -28,13 +29,9 @@ set -e
 #                                                                                    #
 ######################################################################################
 
-# Check if script is loaded, load if not or fail otherwise.
-fn_exists() { declare -F "$1" >/dev/null; }
-if ! fn_exists lib_loaded; then
-  # shellcheck source=lib/lib.sh
-  source /tmp/lib.sh || source <(curl -sSL "$GITHUB_BASE_URL/$GITHUB_SOURCE"/lib/lib.sh)
-  ! fn_exists lib_loaded && echo "* ERROR: Could not load lib script" && exit 1
-fi
+# Modified by Automating, 2026-12-18. Use this distribution only.
+# shellcheck source=lib/lib.sh
+source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)/lib/lib.sh"
 
 # ------------------ Variables ----------------- #
 
