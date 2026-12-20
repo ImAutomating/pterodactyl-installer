@@ -46,7 +46,8 @@ bash install.sh --version | cmp "$tmp/expected" -
 mv "$repo/assets" "$tmp/assets"
 printf '%s\n' 'echo legacy' > "$repo/install.sh"
 pack
-bash "$launcher" --version | grep -qx legacy
+bash "$launcher" --version > "$tmp/legacy"
+grep -qx legacy "$tmp/legacy"
 mv "$tmp/assets" "$repo/assets"
 cp install.sh "$repo/"
 pack
